@@ -55,7 +55,6 @@ export function SheetWorkspace({
 }: SheetWorkspaceProps) {
   const isPackageSheet = collection.kind === "package_dsa";
   const isSqlSheet = collection.kind === "sql_sheet";
-  const isPatternSheet = collection.kind === "dsa_pattern";
 
   const [progress, setProgress] =
     useState<Record<string, UserItemProgress>>(initialProgress);
@@ -68,17 +67,9 @@ export function SheetWorkspace({
   const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({});
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    if (isPatternSheet) {
-      // Expand sections that already contain items (or first section) so 20 pattern list stays scannable like Hynts
-      const activeIds = new Set(items.map((i) => i.section_id).filter(Boolean));
-      sections.forEach((s, idx) => {
-        init[s.id] = activeIds.size > 0 ? activeIds.has(s.id) : idx === 0;
-      });
-    } else {
-      sections.forEach((s, idx) => {
-        init[s.id] = idx === 0 || Boolean(s.parent_section_id);
-      });
-    }
+    sections.forEach((s) => {
+      init[s.id] = Boolean(s.parent_section_id);
+    });
     return init;
   });
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -362,15 +353,23 @@ export function SheetWorkspace({
         key={item.id}
         className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="grid grid-cols-1 md:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] items-center gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+        <div className="flex flex-col md:grid md:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] md:items-center gap-2.5 md:gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
           <div className="flex items-center gap-3 md:justify-center">
             {renderStatusCheckbox(item, isCompleted)}
             <button
               type="button"
               onClick={() => toggleExpand(item.id)}
-              className="md:hidden text-left text-sm font-medium flex-1 truncate cursor-pointer"
+              className="md:hidden text-left text-sm font-medium flex-1 min-w-0 truncate cursor-pointer"
             >
               {indexNum}. {item.title}
+            </button>
+            <button
+              type="button"
+              onClick={() => toggleExpand(item.id)}
+              aria-label="Toggle mobile solution"
+              className="md:hidden p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white shrink-0 cursor-pointer"
+            >
+              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
             </button>
           </div>
 
@@ -397,78 +396,80 @@ export function SheetWorkspace({
             </span>
           </button>
 
-          <div className="hidden md:flex items-center justify-center">
-            <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 truncate max-w-full">
-              {topicTag}
-            </span>
-          </div>
+          <div className="flex flex-wrap items-center gap-2 pl-8 md:pl-0 md:contents">
+            <div className="flex items-center justify-center">
+              <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 truncate max-w-[110px]">
+                {topicTag}
+              </span>
+            </div>
 
-          <div className="hidden md:flex items-center justify-center gap-2">
-            {item.practice_url ? (
-              <a
-                href={item.practice_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={item.practice_platform || "Open Problem"}
-                className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-emerald-500 hover:border-emerald-500 transition-colors"
+            <div className="flex items-center justify-center gap-2">
+              {item.practice_url ? (
+                <a
+                  href={item.practice_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={item.practice_platform || "Open Problem"}
+                  className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-emerald-500 hover:border-emerald-500 transition-colors"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => toggleExpand(item.id)}
+                  title="View Inline Code"
+                  className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-[#6C47FF] hover:border-[#6C47FF] transition-colors cursor-pointer"
+                >
+                  <Code2 className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              {item.youtube_url && (
+                <a
+                  href={item.youtube_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title="Watch video"
+                  className="p-1 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20"
+                >
+                  <YouTubeIcon className="w-4 h-4" />
+                </a>
+              )}
+            </div>
+
+            <div className="flex md:justify-center items-center">
+              <span className="px-3 py-1 rounded-full bg-violet-600/20 border border-violet-500/35 text-violet-600 dark:text-violet-300 text-[11px] font-semibold whitespace-nowrap">
+                {item.package_tier || "3 - 5 LPA"}
+              </span>
+            </div>
+
+            <div className="flex md:justify-center items-center">
+              <span
+                className={cn(
+                  "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                  DIFF_PILL[item.difficulty]
+                )}
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
-            ) : (
+                {item.difficulty}
+              </span>
+            </div>
+
+            <div className="ml-auto md:ml-0 flex items-center justify-end md:justify-center gap-1">
+              {renderBookmarkStar(item, isBookmarked)}
               <button
                 type="button"
                 onClick={() => toggleExpand(item.id)}
-                title="View Inline Code"
-                className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-[#6C47FF] hover:border-[#6C47FF] transition-colors cursor-pointer"
+                aria-label="Toggle solution"
+                className="hidden md:inline-flex p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
               >
-                <Code2 className="w-3.5 h-3.5" />
+                {isExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
               </button>
-            )}
-
-            {item.youtube_url && (
-              <a
-                href={item.youtube_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title="Watch video"
-                className="p-1 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20"
-              >
-                <YouTubeIcon className="w-4 h-4" />
-              </a>
-            )}
-          </div>
-
-          <div className="flex md:justify-center items-center">
-            <span className="px-3 py-1 rounded-full bg-violet-600/20 border border-violet-500/35 text-violet-600 dark:text-violet-300 text-[11px] font-semibold whitespace-nowrap">
-              {item.package_tier || "3 - 5 LPA"}
-            </span>
-          </div>
-
-          <div className="flex md:justify-center items-center">
-            <span
-              className={cn(
-                "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
-                DIFF_PILL[item.difficulty]
-              )}
-            >
-              {item.difficulty}
-            </span>
-          </div>
-
-          <div className="flex items-center justify-end md:justify-center gap-1">
-            {renderBookmarkStar(item, isBookmarked)}
-            <button
-              type="button"
-              onClick={() => toggleExpand(item.id)}
-              aria-label="Toggle solution"
-              className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
-            >
-              {isExpanded ? (
-                <ChevronUp className="w-4 h-4" />
-              ) : (
-                <ChevronDown className="w-4 h-4" />
-              )}
-            </button>
+            </div>
           </div>
         </div>
 
@@ -489,7 +490,7 @@ export function SheetWorkspace({
         key={item.id}
         className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[52px_1fr_92px_96px_44px] items-center gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+        <div className="grid grid-cols-[36px_1fr_34px_34px] sm:grid-cols-[52px_1fr_92px_96px_44px] items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
           <div className="flex items-center justify-center">
             {renderStatusCheckbox(item, isCompleted)}
           </div>
@@ -640,9 +641,9 @@ export function SheetWorkspace({
   const unsectionedItems = filteredItems.filter((i) => !i.section_id);
 
   const donutCard = (
-    <div className="w-fit min-w-[235px] rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] px-5 py-4 flex items-center gap-4 shadow-xs">
-      <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
-        <svg className="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+    <div className="w-fit min-w-[215px] rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#141418] px-4 py-3.5 flex items-center gap-4 shadow-xs shrink-0">
+      <div className="relative w-12 h-12 shrink-0 flex items-center justify-center">
+        <svg className="w-12 h-12 -rotate-90" viewBox="0 0 60 60">
           <circle
             cx="30"
             cy="30"
@@ -675,7 +676,7 @@ export function SheetWorkspace({
   );
 
   const standardFilterPills = (
-    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-1.5">
+    <div className="inline-flex flex-wrap items-center gap-1 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141418] p-1">
       {(
         [
           ["All", counts.total],
@@ -692,7 +693,7 @@ export function SheetWorkspace({
             type="button"
             onClick={() => setFilter(label)}
             className={cn(
-              "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer",
+              "inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium transition-all cursor-pointer",
               active
                 ? "border border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 text-black dark:text-white font-semibold"
                 : "text-zinc-500 hover:text-black dark:hover:text-white"
@@ -782,12 +783,14 @@ export function SheetWorkspace({
     </div>
   );
 
+  const isSearchOrFiltered = filter !== "All" || search.trim().length > 0;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       {/* Header matching Hynts proportions */}
-      <div className="space-y-3">
+      <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-2xl md:text-4xl font-bold tracking-tight">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
             {collection.title}
           </h1>
           {isAdmin && (
@@ -801,7 +804,7 @@ export function SheetWorkspace({
         </div>
 
         {collection.description && (
-          <div className="text-sm text-zinc-600 dark:text-zinc-400 max-w-4xl leading-relaxed">
+          <div className="text-sm sm:text-[15px] text-zinc-600 dark:text-zinc-400 max-w-4xl leading-relaxed">
             <p className={cn(!readMore && "line-clamp-2")}>{collection.description}</p>
             {collection.description.length > 110 && (
               <button
@@ -815,7 +818,7 @@ export function SheetWorkspace({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+        <div className="flex flex-wrap items-center gap-2 text-xs sm:text-[13px] text-zinc-500 dark:text-zinc-400">
           {isPackageSheet ? (
             <>
               <span className="font-medium text-zinc-700 dark:text-zinc-300">
@@ -823,7 +826,7 @@ export function SheetWorkspace({
               </span>
               <span>·</span>
               <span>
-                {packageOptions.length || 4} Package Tiers (3 LPA - 20+ LPA)
+                {packageOptions.length || 6} Package Tiers (3 LPA - 40+ LPA)
               </span>
             </>
           ) : (
@@ -836,21 +839,21 @@ export function SheetWorkspace({
         </div>
       </div>
 
-      {/* Compact Donut + Right Filter Bar */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+      {/* Compact Donut + Single-Row Right Filter & Search Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         {donutCard}
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-wrap lg:flex-nowrap">
           {isPackageSheet ? packageFilterPills : standardFilterPills}
 
-          <div className="relative w-full sm:w-56">
+          <div className="relative w-full sm:w-48 lg:w-52 shrink-0">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={isSqlSheet ? "Search SQL queries..." : "Search problems..."}
-              className="w-full pl-9 pr-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-xs focus:outline-none focus:border-[#6C47FF]"
+              className="w-full pl-9 pr-4 py-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141418] text-xs focus:outline-none focus:border-[#6C47FF]"
             />
           </div>
         </div>
@@ -902,7 +905,7 @@ export function SheetWorkspace({
           )}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {rootSections.map((section) => {
             const childSections = sections.filter(
               (s) => s.parent_section_id === section.id
@@ -912,6 +915,8 @@ export function SheetWorkspace({
             const sectionAllItems = filteredItems.filter(
               (i) => i.section_id === section.id || (i.section_id && childIds.has(i.section_id))
             );
+            if (isSearchOrFiltered && sectionAllItems.length === 0) return null;
+
             const doneCount = sectionAllItems.filter(
               (i) => progress[i.id]?.is_completed
             ).length;
@@ -919,12 +924,14 @@ export function SheetWorkspace({
               sectionAllItems.length > 0
                 ? Math.round((doneCount / sectionAllItems.length) * 100)
                 : 0;
-            const isOpen = Boolean(openSections[section.id]);
+            const isOpen = isSearchOrFiltered
+              ? true
+              : Boolean(openSections[section.id]);
 
             return (
               <div
                 key={section.id}
-                className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] overflow-hidden"
+                className="rounded-xl border border-zinc-200 dark:border-zinc-800/85 bg-white dark:bg-[#141418] overflow-hidden"
               >
                 <button
                   type="button"
@@ -934,19 +941,19 @@ export function SheetWorkspace({
                       [section.id]: !prev[section.id],
                     }))
                   }
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors cursor-pointer"
+                  className="w-full px-5 py-3.5 flex items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors cursor-pointer"
                 >
                   <div className="text-left min-w-0">
-                    <h2 className="text-sm md:text-base font-bold truncate">
+                    <h2 className="text-sm md:text-[15px] font-semibold truncate">
                       {section.title}
                     </h2>
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-xs text-zinc-500 font-mono">
+                    <span className="text-xs text-zinc-400 font-mono">
                       {doneCount}/{sectionAllItems.length}
                     </span>
-                    <div className="hidden sm:block w-24 md:w-32 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                    <div className="hidden sm:block w-24 md:w-32 h-2 rounded-full bg-zinc-200 dark:bg-[#23232A] overflow-hidden">
                       <div
                         className="h-full bg-[#FF6000] transition-all"
                         style={{ width: `${secPct}%` }}

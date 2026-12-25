@@ -19,17 +19,17 @@
 }
 
 .dark {
-  --background: #000000;
+  --background: #09090b;
   --foreground: #ffffff;
-  --card: #09090b;
+  --card: #121215;
   --card-foreground: #fafafa;
   --muted: #18181b;
   --muted-foreground: #a1a1aa;
   --border: #27272a;
-  --sidebar: #09090b;
+  --sidebar: #131316;
   --sidebar-foreground: #e4e4e7;
-  --sidebar-border: #18181b;
-  --sidebar-accent: #18181b;
+  --sidebar-border: #1e1e24;
+  --sidebar-accent: #1f1f25;
 }
 
 @theme inline {
