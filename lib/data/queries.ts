@@ -81,18 +81,17 @@ export async function getCollectionsByKind(
     const list = (collections ?? []) as Collection[];
     if (list.length === 0) return [];
 
-    const ids = list.map((c) => c.id);
-    const { data: itemRows } = await supabase
-      .from("items")
-      .select("id, collection_id")
-      .in("collection_id", ids)
-      .eq("is_published", true);
-
-    const counts = new Map<string, number>();
-    for (const row of itemRows ?? []) {
-      const cid = String(row.collection_id);
-      counts.set(cid, (counts.get(cid) ?? 0) + 1);
-    }
+    const countsList = await Promise.all(
+      list.map(async (c) => {
+        const { count } = await supabase
+          .from("items")
+          .select("*", { count: "exact", head: true })
+          .eq("collection_id", c.id)
+          .eq("is_published", true);
+        return [c.id, count ?? 0] as const;
+      })
+    );
+    const counts = new Map<string, number>(countsList);
 
     return list.map((c) => ({ ...c, item_count: counts.get(c.id) ?? 0 }));
   } catch {

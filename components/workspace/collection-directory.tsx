@@ -18,24 +18,61 @@ interface CollectionDirectoryProps {
 
 const BANNER_THEMES = [
   {
-    bg: "from-[#1A0709] via-[#120914] to-[#0A0A0F]",
-    glow: "bg-red-600/25",
+    bg: "from-[#22070A] via-[#130912] to-[#0A0A0F]",
+    glow: "bg-red-600/30",
     pill: "bg-red-600 text-white",
     accent: "text-amber-300",
   },
   {
-    bg: "from-[#091229] via-[#0B0E1D] to-[#09090E]",
-    glow: "bg-[#6C47FF]/30",
-    pill: "bg-[#6C47FF] text-white",
+    bg: "from-[#09152E] via-[#0B0F1F] to-[#09090E]",
+    glow: "bg-blue-500/30",
+    pill: "bg-blue-600 text-white",
     accent: "text-sky-300",
   },
   {
-    bg: "from-[#180E07] via-[#140C09] to-[#09090D]",
-    glow: "bg-[#FF6000]/25",
-    pill: "bg-[#FF6000] text-white",
+    bg: "from-[#241306] via-[#150D09] to-[#09090D]",
+    glow: "bg-orange-500/30",
+    pill: "bg-orange-600 text-white",
+    accent: "text-amber-300",
+  },
+  {
+    bg: "from-[#121622] via-[#0D1017] to-[#09090D]",
+    glow: "bg-zinc-400/20",
+    pill: "bg-zinc-700 text-white",
+    accent: "text-zinc-300",
+  },
+  {
+    bg: "from-[#1F1108] via-[#140B10] to-[#0A0A0F]",
+    glow: "bg-amber-500/25",
+    pill: "bg-red-600 text-white",
     accent: "text-orange-300",
   },
+  {
+    bg: "from-[#061D12] via-[#091410] to-[#09090D]",
+    glow: "bg-emerald-500/25",
+    pill: "bg-emerald-600 text-white",
+    accent: "text-emerald-300",
+  },
+  {
+    bg: "from-[#16181F] via-[#101218] to-[#09090D]",
+    glow: "bg-[#6C47FF]/25",
+    pill: "bg-[#6C47FF] text-white",
+    accent: "text-violet-300",
+  },
 ];
+
+function splitSheetTitle(title: string): { head: string; badgeWord: string } {
+  const cleaned = title.trim();
+  const match = cleaned.match(/^(.*?)\s+(DSA\s+Sheet.*)$/i);
+  if (match && match[1]) {
+    return { head: match[1], badgeWord: match[2] };
+  }
+  const words = cleaned.split(/\s+/);
+  return {
+    head: words.slice(0, 2).join(" "),
+    badgeWord: words.slice(2).join(" ") || "DSA SHEET",
+  };
+}
 
 function DefaultSheetBanner({
   title,
@@ -47,11 +84,12 @@ function DefaultSheetBanner({
   idx: number;
 }) {
   const palette = BANNER_THEMES[idx % BANNER_THEMES.length];
+  const { head, badgeWord } = splitSheetTitle(title);
   return (
     <div
       className={`aspect-video w-full relative overflow-hidden bg-gradient-to-br ${palette.bg} border-b border-zinc-200 dark:border-zinc-800/90 flex flex-col justify-between p-5 select-none`}
     >
-      {/* Subtle architectural grid lines matching Hynts dark visual cards */}
+      {/* Subtle circuit/grid backdrop without third-party photos */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 opacity-20"
@@ -72,23 +110,23 @@ function DefaultSheetBanner({
           <span>{badge || "CodeWithSpecter"}</span>
         </span>
         <span className="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full border border-white/15 bg-white/5 text-zinc-200">
-          24/7 Vault
+          Roadmap
         </span>
       </div>
 
       <div className="relative z-10 my-auto py-2">
-        <div className="inline-flex flex-wrap items-center gap-2">
-          <span className="text-xl md:text-2xl font-extrabold tracking-tight text-white uppercase">
-            {title.split(" ").slice(0, 2).join(" ")}
-          </span>
+        <div className="text-lg md:text-xl font-extrabold tracking-tight text-white uppercase leading-tight">
+          {head}
+        </div>
+        <div className="mt-2 inline-flex">
           <span
-            className={`px-2.5 py-0.5 rounded-md text-xs md:text-sm font-extrabold uppercase tracking-wide shadow-md ${palette.pill}`}
+            className={`px-3 py-1 rounded-md text-xs md:text-sm font-extrabold uppercase tracking-wide shadow-md ${palette.pill}`}
           >
-            {title.split(" ").slice(2).join(" ") || "SHEET"}
+            {badgeWord}
           </span>
         </div>
-        <p className={`mt-2 text-xs font-medium ${palette.accent}`}>
-          Inline Code · Complexity · Baraa Diagrams
+        <p className={`mt-2.5 text-[11px] font-medium ${palette.accent}`}>
+          Inline Java Solutions · Practice Links · Progress Sync
         </p>
       </div>
     </div>
