@@ -154,12 +154,12 @@ export function MarketingHeader({ user, settings }: MarketingHeaderProps) {
                       </p>
                     </div>
                     <Link
-                      href="/preparation"
+                      href="/preparation/dsa-sheets"
                       onClick={() => setMenuOpen(false)}
                       className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm hover:bg-zinc-100 dark:hover:bg-zinc-900 transition-colors"
                     >
                       <LayoutGrid className="w-4 h-4 text-[#6C47FF]" />
-                      <span>Dashboard</span>
+                      <span>DSA &amp; SQL Sheets</span>
                     </Link>
                     {user.isAdmin && (
                       <Link

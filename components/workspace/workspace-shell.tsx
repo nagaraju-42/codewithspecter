@@ -4,24 +4,10 @@ import React, { useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  LayoutDashboard,
-  GitBranch,
   FileCode2,
-  Building2,
   Fingerprint,
   BadgeDollarSign,
   Database,
-  Boxes,
-  PlaySquare,
-  BookOpen,
-  Network,
-  Trophy,
-  Users,
-  Sparkles,
-  MessageSquareMore,
-  Mail,
-  StickyNote,
-  FileUser,
   PanelLeft,
   ChevronRight,
   ChevronDown,
@@ -39,7 +25,6 @@ import { cn } from "@/lib/utils";
 interface WorkspaceShellProps {
   user: SessionUser;
   dsaSheetsNav?: { slug: string; title: string }[];
-  dsaPlaylistsNav?: { slug: string; title: string }[];
   children: React.ReactNode;
 }
 
@@ -53,7 +38,6 @@ interface NavLeaf {
 export function WorkspaceShell({
   user,
   dsaSheetsNav = [],
-  dsaPlaylistsNav = [],
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname();
@@ -62,116 +46,33 @@ export function WorkspaceShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
-    "DSA Sheets": false,
-    "DSA Playlists": false,
-    "Core Subjects": true,
-    "System Design Playlists": false,
+    "DSA Sheets": true,
   });
 
-  const sections: { title?: string; badgeDot?: boolean; items: NavLeaf[] }[] = useMemo(
+  const navItems: NavLeaf[] = useMemo(
     () => [
       {
-        items: [
-          { label: "Dashboard", href: "/preparation", icon: LayoutDashboard },
-          { label: "Planly", href: "/preparation/planly", icon: GitBranch },
-        ],
+        label: "DSA Sheets",
+        href: "/preparation/dsa-sheets",
+        icon: FileCode2,
+        subItems: dsaSheetsNav.map((s) => ({
+          label: s.title,
+          href: `/preparation/dsa-sheets/${s.slug}`,
+        })),
       },
       {
-        title: "SHEETS",
-        items: [
-          {
-            label: "DSA Sheets",
-            href: "/preparation/dsa-sheets",
-            icon: FileCode2,
-            subItems: dsaSheetsNav.map((s) => ({
-              label: s.title,
-              href: `/preparation/dsa-sheets/${s.slug}`,
-            })),
-          },
-          {
-            label: "Company Wise DSA",
-            href: "/preparation/company-wise-dsa-sheet",
-            icon: Building2,
-          },
-          {
-            label: "20 DSA Patterns",
-            href: "/preparation/20-essential-dsa-patterns",
-            icon: Fingerprint,
-          },
-          {
-            label: "Package Wise DSA",
-            href: "/preparation/package-wise-dsa-sheet",
-            icon: BadgeDollarSign,
-          },
-          { label: "SQL Sheet", href: "/preparation/sql-sheet", icon: Database },
-          {
-            label: "System Design Sheet",
-            href: "/preparation/system-design-sheet",
-            icon: Boxes,
-          },
-        ],
+        label: "20 DSA Patterns",
+        href: "/preparation/20-essential-dsa-patterns",
+        icon: Fingerprint,
       },
       {
-        title: "START LEARNING",
-        items: [
-          {
-            label: "DSA Playlists",
-            href: "/preparation/dsa-playlists",
-            icon: PlaySquare,
-            subItems: dsaPlaylistsNav.map((p) => ({
-              label: p.title,
-              href: `/preparation/dsa-playlists/${p.slug}`,
-            })),
-          },
-          {
-            label: "Core Subjects",
-            href: "/preparation/dbms-playlists",
-            icon: BookOpen,
-            subItems: [
-              { label: "Java Series", href: "/preparation/core-subjects/java-series" },
-              { label: "DBMS", href: "/preparation/dbms-playlists" },
-              { label: "Operating Systems", href: "/preparation/os-playlists" },
-              { label: "OOPs", href: "/preparation/oops-playlists" },
-            ],
-          },
-          {
-            label: "System Design Playlists",
-            href: "/preparation/system-design-playlists",
-            icon: Network,
-          },
-        ],
+        label: "Package Wise DSA",
+        href: "/preparation/package-wise-dsa-sheet",
+        icon: BadgeDollarSign,
       },
-      {
-        title: "RESOURCES",
-        badgeDot: true,
-        items: [
-          { label: "Aptitude Arena", href: "/preparation/aptitude", icon: Trophy },
-          { label: "Role Wise", href: "/preparation/role-wise", icon: Users },
-          {
-            label: "Interview Questions",
-            href: "/preparation/most-asked-questions",
-            icon: Sparkles,
-          },
-          {
-            label: "HR Questions",
-            href: "/preparation/hr-questions",
-            icon: MessageSquareMore,
-          },
-          {
-            label: "Cold Email Templates",
-            href: "/preparation/cold-email-templets",
-            icon: Mail,
-          },
-          { label: "Cool Notes", href: "/preparation/notes", icon: StickyNote },
-          {
-            label: "Resume Templates",
-            href: "/preparation/resume-templates",
-            icon: FileUser,
-          },
-        ],
-      },
+      { label: "SQL Sheet", href: "/preparation/sql-sheet", icon: Database },
     ],
-    [dsaSheetsNav, dsaPlaylistsNav]
+    [dsaSheetsNav]
   );
 
   const breadcrumbs = useMemo(() => {
@@ -181,18 +82,8 @@ export function WorkspaceShell({
         .replace(/-/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase())
         .replace(/\bDsa\b/g, "DSA")
-        .replace(/\bSql\b/g, "SQL")
-        .replace(/\bHr\b/g, "HR")
-        .replace(/\bDbms\b/g, "DBMS")
-        .replace(/\bOs\b/g, "OS")
-        .replace(/\bOops\b/g, "OOPs");
+        .replace(/\bSql\b/g, "SQL");
 
-    if (parts.length <= 1) {
-      return [
-        { label: "Preparation", href: "/preparation" },
-        { label: "Dashboard", href: "/preparation" },
-      ];
-    }
     return parts.map((p, idx) => ({
       label: pretty(p),
       href: "/" + parts.slice(0, idx + 1).join("/"),
@@ -231,95 +122,86 @@ export function WorkspaceShell({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-6">
-        {sections.map((section, sIdx) => (
-          <div key={sIdx} className="space-y-1">
-            {section.title && (isMobile || !collapsed) && (
-              <div className="px-2.5 pb-1.5 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-                <span>{section.title}</span>
-                {section.badgeDot && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-1.5">
+        {(isMobile || !collapsed) && (
+          <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+            SHEETS
+          </div>
+        )}
+
+        {navItems.map((item) => {
+          const Icon = item.icon;
+          const isActive =
+            pathname === item.href || pathname.startsWith(`${item.href}/`);
+          const hasSubs = Boolean(item.subItems && item.subItems.length > 0);
+          const isExpanded = Boolean(expandedGroups[item.label]);
+
+          return (
+            <div key={item.label}>
+              <div
+                className={cn(
+                  "flex items-center justify-between rounded-lg transition-colors",
+                  isActive
+                    ? "bg-zinc-200/80 dark:bg-zinc-800/80 text-black dark:text-white font-medium"
+                    : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-black dark:hover:text-white"
+                )}
+              >
+                <Link
+                  href={item.href}
+                  onClick={() => setMobileOpen(false)}
+                  title={item.label}
+                  className={cn(
+                    "flex-1 flex items-center gap-3 px-2.5 py-2.5 text-[13px] min-w-0",
+                    !isMobile && collapsed && "justify-center px-0"
+                  )}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  {(isMobile || !collapsed) && (
+                    <span className="truncate">{item.label}</span>
+                  )}
+                </Link>
+
+                {hasSubs && (isMobile || !collapsed) && (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(item.label)}
+                    aria-label={`Toggle ${item.label}`}
+                    className="p-2 text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+                  >
+                    {isExpanded ? (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    )}
+                  </button>
                 )}
               </div>
-            )}
 
-            {section.items.map((item) => {
-              const Icon = item.icon;
-              const isActive =
-                item.href === "/preparation"
-                  ? pathname === "/preparation"
-                  : pathname === item.href || pathname.startsWith(`${item.href}/`);
-              const hasSubs = Boolean(item.subItems && item.subItems.length > 0);
-              const isExpanded = Boolean(expandedGroups[item.label]);
-
-              return (
-                <div key={item.label}>
-                  <div
-                    className={cn(
-                      "flex items-center justify-between rounded-lg transition-colors",
-                      isActive
-                        ? "bg-zinc-200/80 dark:bg-zinc-800/80 text-black dark:text-white font-medium"
-                        : "text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-900 hover:text-black dark:hover:text-white"
-                    )}
-                  >
-                    <Link
-                      href={item.href}
-                      onClick={() => setMobileOpen(false)}
-                      title={item.label}
-                      className={cn(
-                        "flex-1 flex items-center gap-3 px-2.5 py-2 text-[13px] min-w-0",
-                        !isMobile && collapsed && "justify-center px-0"
-                      )}
-                    >
-                      <Icon className="w-4 h-4 shrink-0" />
-                      {(isMobile || !collapsed) && (
-                        <span className="truncate">{item.label}</span>
-                      )}
-                    </Link>
-
-                    {hasSubs && (isMobile || !collapsed) && (
-                      <button
-                        type="button"
-                        onClick={() => toggleGroup(item.label)}
-                        aria-label={`Toggle ${item.label}`}
-                        className="p-2 text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
-                      >
-                        {isExpanded ? (
-                          <ChevronDown className="w-3.5 h-3.5" />
-                        ) : (
-                          <ChevronRight className="w-3.5 h-3.5" />
+              {hasSubs && isExpanded && (isMobile || !collapsed) && (
+                <div className="mt-1 ml-4 pl-3 border-l border-zinc-200 dark:border-zinc-800 space-y-0.5">
+                  {item.subItems!.map((sub) => {
+                    const subActive = pathname === sub.href;
+                    return (
+                      <Link
+                        key={sub.href}
+                        href={sub.href}
+                        onClick={() => setMobileOpen(false)}
+                        className={cn(
+                          "block px-2.5 py-1.5 rounded-md text-xs transition-colors truncate",
+                          subActive
+                            ? "text-[#FF6000] font-semibold bg-[#FF6000]/10"
+                            : "text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white"
                         )}
-                      </button>
-                    )}
-                  </div>
-
-                  {hasSubs && isExpanded && (isMobile || !collapsed) && (
-                    <div className="mt-1 ml-4 pl-3 border-l border-zinc-200 dark:border-zinc-800 space-y-0.5">
-                      {item.subItems!.map((sub) => {
-                        const subActive = pathname === sub.href;
-                        return (
-                          <Link
-                            key={sub.href}
-                            href={sub.href}
-                            onClick={() => setMobileOpen(false)}
-                            className={cn(
-                              "block px-2.5 py-1.5 rounded-md text-xs transition-colors truncate",
-                              subActive
-                                ? "text-[#FF6000] font-semibold bg-[#FF6000]/10"
-                                : "text-zinc-500 dark:text-zinc-400 hover:text-black dark:hover:text-white"
-                            )}
-                          >
-                            {sub.label}
-                          </Link>
-                        );
-                      })}
-                    </div>
-                  )}
+                      >
+                        {sub.label}
+                      </Link>
+                    );
+                  })}
                 </div>
-              );
-            })}
-          </div>
-        ))}
+              )}
+            </div>
+          );
+        })}
       </div>
 
       {user.isAdmin && (
@@ -342,7 +224,6 @@ export function WorkspaceShell({
 
   return (
     <div className="min-h-screen flex bg-zinc-50 dark:bg-[#09090B] text-black dark:text-white">
-      {/* Desktop Sidebar */}
       <aside
         data-sidebar="sidebar"
         className={cn(
@@ -353,7 +234,6 @@ export function WorkspaceShell({
         {renderNavContent(false)}
       </aside>
 
-      {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 md:hidden flex">
           <div
@@ -366,7 +246,6 @@ export function WorkspaceShell({
         </div>
       )}
 
-      {/* Main Column */}
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-16 shrink-0 flex items-center justify-between border-b border-zinc-200 dark:border-zinc-900 bg-white/90 dark:bg-[#09090B]/90 backdrop-blur-md px-4 md:px-6">
           <div className="flex items-center gap-3 min-w-0">
@@ -387,12 +266,17 @@ export function WorkspaceShell({
 
             <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800 hidden sm:inline-block" />
 
-            <nav aria-label="Breadcrumb" className="hidden sm:flex items-center gap-1.5 text-xs md:text-sm truncate">
+            <nav
+              aria-label="Breadcrumb"
+              className="hidden sm:flex items-center gap-1.5 text-xs md:text-sm truncate"
+            >
               {breadcrumbs.map((bc, idx) => {
                 const isLast = idx === breadcrumbs.length - 1;
                 return (
                   <React.Fragment key={bc.href}>
-                    {idx > 0 && <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />}
+                    {idx > 0 && (
+                      <ChevronRight className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+                    )}
                     <Link
                       href={bc.href}
                       className={cn(
@@ -411,7 +295,6 @@ export function WorkspaceShell({
           </div>
 
           <div className="flex items-center gap-3">
-            {/* Pill Theme Switch matching hynts.in workspace */}
             <button
               type="button"
               onClick={toggleTheme}

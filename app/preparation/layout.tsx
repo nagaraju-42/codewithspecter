@@ -16,16 +16,12 @@ export default async function PreparationLayout({
     redirect("/signin?callbackUrl=/preparation");
   }
 
-  const [dsaSheets, dsaPlaylists] = await Promise.all([
-    getCollectionsByKind("dsa_sheet"),
-    getCollectionsByKind("dsa_playlist"),
-  ]);
+  const dsaSheets = await getCollectionsByKind("dsa_sheet");
 
   return (
     <WorkspaceShell
       user={user}
       dsaSheetsNav={dsaSheets.map((s) => ({ slug: s.slug, title: s.title }))}
-      dsaPlaylistsNav={dsaPlaylists.map((p) => ({ slug: p.slug, title: p.title }))}
     >
       {children}
     </WorkspaceShell>

@@ -15,41 +15,32 @@ export function MarketingFooter({ settings }: { settings: SiteSettings }) {
 
           <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs md:text-sm">
             <Link
-              href="/preparation"
-              className="hover:text-black dark:hover:text-white transition-colors"
-            >
-              Workspace
-            </Link>
-            <span className="text-zinc-300 dark:text-zinc-800">|</span>
-            <Link
-              href="/preparation/planly"
-              className="hover:text-black dark:hover:text-white transition-colors"
-            >
-              Planly
-            </Link>
-            <span className="text-zinc-300 dark:text-zinc-800">|</span>
-            <Link
               href="/preparation/dsa-sheets"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
-              Sheets
+              DSA Sheets
             </Link>
             <span className="text-zinc-300 dark:text-zinc-800">|</span>
             <Link
-              href="/preparation/notes"
+              href="/preparation/20-essential-dsa-patterns"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
-              Cool Notes
+              20 DSA Patterns
             </Link>
             <span className="text-zinc-300 dark:text-zinc-800">|</span>
-            <a
-              href={settings.youtube_url}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              href="/preparation/package-wise-dsa-sheet"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
-              Java YouTube Series
-            </a>
+              Package Wise DSA
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-800">|</span>
+            <Link
+              href="/preparation/sql-sheet"
+              className="hover:text-black dark:hover:text-white transition-colors"
+            >
+              SQL Sheet
+            </Link>
           </nav>
 
           <div className="flex items-center gap-3">
@@ -66,7 +57,7 @@ export function MarketingFooter({ settings }: { settings: SiteSettings }) {
         </div>
 
         <div className="mt-8 pt-6 border-t border-zinc-200/70 dark:border-zinc-900 text-center text-xs text-zinc-500">
-          {settings.footer_tagline || "CodeWithSpecter — Java Series & Coding Vault"}
+          {settings.footer_tagline || "CodeWithSpecter — Java, DSA & SQL Vault"}
         </div>
       </div>
     </footer>

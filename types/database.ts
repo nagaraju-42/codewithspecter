@@ -1,17 +1,8 @@
 export type CollectionKind =
   | "dsa_sheet"
-  | "company_dsa"
   | "dsa_pattern"
   | "package_dsa"
-  | "sql_sheet"
-  | "system_design_sheet"
-  | "dsa_playlist"
-  | "core_subject"
-  | "sd_playlist"
-  | "role_wise"
-  | "interview_qa"
-  | "hr_qa"
-  | "cold_email";
+  | "sql_sheet";
 
 export type Difficulty = "Easy" | "Medium" | "Hard" | "Beginner";
 
@@ -121,72 +112,4 @@ export interface StudyPlan {
   selected_section_ids: string[];
   status: "active" | "completed" | "archived";
   created_at: string;
-}
-
-export interface AptitudeTopic {
-  id: string;
-  slug: string;
-  title: string;
-  category: "Technical" | "Non Technical";
-  description: string;
-  icon_name: string;
-  sort_order: number;
-  is_published: boolean;
-}
-
-export interface AptitudeTest {
-  id: string;
-  topic_id: string;
-  slug: string;
-  title: string;
-  duration_minutes: number;
-  sort_order: number;
-  is_published: boolean;
-}
-
-export interface AptitudeQuestion {
-  id: string;
-  test_id: string;
-  question_number: number;
-  difficulty: "Easy" | "Medium" | "Hard";
-  marks: number;
-  prompt: string;
-  options: string[];
-  correct_index: number;
-  explanation: string;
-}
-
-export interface AptitudeAttempt {
-  id: string;
-  test_id: string;
-  answers: Record<string, number>;
-  marked_ids: string[];
-  bookmarked_ids: string[];
-  score: number;
-  max_score: number;
-  time_spent_seconds: number;
-  submitted_at: string;
-}
-
-export interface CoolNote {
-  id: string;
-  title: string;
-  topic: string;
-  description: string;
-  file_url: string;
-  preview_url: string | null;
-  published_label: string;
-  sort_order: number;
-  is_published: boolean;
-}
-
-export interface ResumeTemplate {
-  id: string;
-  title: string;
-  category: string;
-  description: string;
-  thumbnail_url: string;
-  file_url: string;
-  sort_order: number;
-  is_published: boolean;
 }

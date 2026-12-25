@@ -11,22 +11,15 @@ import {
   ArrowLeft,
   FolderKanban,
   Code2,
-  Trophy,
-  StickyNote,
   LayoutTemplate,
   FileJson,
 } from "lucide-react";
 import type {
-  AptitudeQuestion,
-  AptitudeTest,
-  AptitudeTopic,
   Collection,
   CollectionKind,
   CollectionSection,
-  CoolNote,
   Difficulty,
   HomeShowcaseItem,
-  ResumeTemplate,
   SiteSettings,
   WorkspaceItem,
 } from "@/types/database";
@@ -39,30 +32,16 @@ interface AdminDashboardProps {
   initialCollections: Collection[];
   initialSections: CollectionSection[];
   initialItems: WorkspaceItem[];
-  initialTopics: AptitudeTopic[];
-  initialTests: AptitudeTest[];
-  initialQuestions: AptitudeQuestion[];
-  initialNotes: CoolNote[];
-  initialResumes: ResumeTemplate[];
 }
 
 const COLLECTION_KINDS: { value: CollectionKind; label: string }[] = [
-  { value: "core_subject", label: "Core Subject / Java Series" },
   { value: "dsa_sheet", label: "DSA Sheet" },
-  { value: "company_dsa", label: "Company Wise DSA" },
   { value: "dsa_pattern", label: "20 DSA Patterns" },
   { value: "package_dsa", label: "Package Wise DSA" },
   { value: "sql_sheet", label: "SQL Sheet" },
-  { value: "system_design_sheet", label: "System Design Sheet" },
-  { value: "dsa_playlist", label: "DSA Playlist" },
-  { value: "sd_playlist", label: "System Design Playlist" },
-  { value: "role_wise", label: "Role Wise Q&A" },
-  { value: "interview_qa", label: "Interview Questions" },
-  { value: "hr_qa", label: "HR Questions" },
-  { value: "cold_email", label: "Cold Email Templates" },
 ];
 
-type TabKey = "collections" | "items" | "aptitude" | "resources" | "home";
+type TabKey = "items" | "collections" | "home";
 
 export function AdminDashboard(props: AdminDashboardProps) {
   const [tab, setTab] = useState<TabKey>("items");
@@ -72,11 +51,6 @@ export function AdminDashboard(props: AdminDashboardProps) {
   const [collections, setCollections] = useState(props.initialCollections);
   const [sections, setSections] = useState(props.initialSections);
   const [items, setItems] = useState(props.initialItems);
-  const [topics, setTopics] = useState(props.initialTopics);
-  const [tests, setTests] = useState(props.initialTests);
-  const [questions, setQuestions] = useState(props.initialQuestions);
-  const [notes, setNotes] = useState(props.initialNotes);
-  const [resumes, setResumes] = useState(props.initialResumes);
   const [settings, setSettings] = useState(props.initialSettings);
   const [showcase, setShowcase] = useState(props.initialShowcase);
 
@@ -131,20 +105,16 @@ export function AdminDashboard(props: AdminDashboardProps) {
     }
   }
 
-  // --- Collections State ---
   const [colTitle, setColTitle] = useState("");
   const [colSlug, setColSlug] = useState("");
-  const [colKind, setColKind] = useState<CollectionKind>("core_subject");
-  const [colSubCat, setColSubCat] = useState("Java");
+  const [colKind, setColKind] = useState<CollectionKind>("dsa_sheet");
   const [colDesc, setColDesc] = useState("");
   const [colBadge, setColBadge] = useState("Java Series");
   const [colCover, setColCover] = useState("");
 
-  // --- Section State ---
   const [secColId, setSecColId] = useState(collections[0]?.id ?? "");
   const [secTitle, setSecTitle] = useState("");
 
-  // --- Item State ---
   const [itemColId, setItemColId] = useState(collections[0]?.id ?? "");
   const [itemSecId, setItemSecId] = useState("");
   const [itemTitle, setItemTitle] = useState("");
@@ -167,35 +137,8 @@ export function AdminDashboard(props: AdminDashboardProps) {
     [sections, itemColId]
   );
 
-  // --- Aptitude State ---
-  const [topicTitle, setTopicTitle] = useState("");
-  const [topicSlug, setTopicSlug] = useState("");
-  const [topicCat, setTopicCat] = useState<"Technical" | "Non Technical">("Technical");
-  const [testTopicId, setTestTopicId] = useState(topics[0]?.id ?? "");
-  const [testTitle, setTestTitle] = useState("");
-  const [testSlug, setTestSlug] = useState("");
-  const [testMins, setTestMins] = useState(30);
-  const [qTestId, setQTestId] = useState(tests[0]?.id ?? "");
-  const [qPrompt, setQPrompt] = useState("");
-  const [qOpts, setQOpts] = useState(["", "", "", ""]);
-  const [qCorrectIdx, setQCorrectIdx] = useState(0);
-  const [qDiff, setQDiff] = useState<"Easy" | "Medium" | "Hard">("Easy");
-  const [qExp, setQExp] = useState("");
-
-  // --- Notes & Resumes State ---
-  const [noteTitle, setNoteTitle] = useState("");
-  const [noteTopic, setNoteTopic] = useState("Java");
-  const [noteUrl, setNoteUrl] = useState("");
-  const [noteDesc, setNoteDesc] = useState("");
-
-  const [resTitle, setResTitle] = useState("");
-  const [resCat, setResCat] = useState("Java Backend / Fresher");
-  const [resThumb, setResThumb] = useState("");
-  const [resUrl, setResUrl] = useState("");
-
-  // --- Home Showcase State ---
   const [showType, setShowType] = useState<"feature" | "marquee" | "faq">("marquee");
-  const [showCategory, setShowCategory] = useState("Course Module");
+  const [showCategory, setShowCategory] = useState("DSA Sheets");
   const [showEyebrow, setShowEyebrow] = useState("");
   const [showTitle, setShowTitle] = useState("");
   const [showBody, setShowBody] = useState("");
@@ -249,14 +192,11 @@ export function AdminDashboard(props: AdminDashboardProps) {
           </div>
         )}
 
-        {/* Navigation Tabs */}
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["items", "Problems & Lessons", Code2],
-              ["collections", "Collections & Sections", FolderKanban],
-              ["aptitude", "Aptitude Arena", Trophy],
-              ["resources", "Cool Notes & Resumes", StickyNote],
+              ["items", "Problems & Questions", Code2],
+              ["collections", "Sheets & Sections", FolderKanban],
               ["home", "Home Page & Settings", LayoutTemplate],
             ] as const
           ).map(([key, label, Icon]) => (
@@ -277,7 +217,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
           ))}
         </div>
 
-        {/* TAB 1: PROBLEMS & LESSONS */}
+        {/* TAB 1: PROBLEMS & QUESTIONS */}
         {tab === "items" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <form
@@ -318,7 +258,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
               }}
               className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4"
             >
-              <h2 className="text-base font-bold">Publish Problem / Video Lesson</h2>
+              <h2 className="text-base font-bold">Publish Problem / SQL Question</h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <select
@@ -329,7 +269,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   }}
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 >
-                  <option value="">Select Collection...</option>
+                  <option value="">Select Sheet...</option>
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title} ({c.kind})
@@ -357,7 +297,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   required
                   value={itemTitle}
                   onChange={(e) => setItemTitle(e.target.value)}
-                  placeholder="Problem / Topic Title"
+                  placeholder="Problem Title"
                   className="sm:col-span-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 />
                 <input
@@ -384,7 +324,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   type="text"
                   value={itemLang}
                   onChange={(e) => setItemLang(e.target.value)}
-                  placeholder="java"
+                  placeholder="java / sql"
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 />
                 <input
@@ -415,7 +355,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 rows={3}
                 value={itemAnswer}
                 onChange={(e) => setItemAnswer(e.target.value)}
-                placeholder="Dry run / explanation / answer notes..."
+                placeholder="Dry run / explanation..."
                 className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs font-mono"
               />
 
@@ -473,7 +413,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 type="text"
                 value={itemTags}
                 onChange={(e) => setItemTags(e.target.value)}
-                placeholder="Comma-separated tags (e.g., arrays, binary-search, java)"
+                placeholder="Comma-separated tags (e.g., arrays, java, sql)"
                 className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
               />
 
@@ -483,11 +423,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-[#FF6000] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Publish Item</span>
+                <span>Publish Problem</span>
               </button>
             </form>
 
-            {/* Right: Bulk JSON Importer + Existing Items */}
             <div className="space-y-6">
               <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-3">
                 <h2 className="text-base font-bold flex items-center gap-2">
@@ -495,8 +434,8 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   <span>Quick Bulk JSON Importer</span>
                 </h2>
                 <p className="text-xs text-zinc-500">
-                  Paste a JSON array of items to publish multiple solved problems into the
-                  selected collection at once.
+                  Paste a JSON array of solved problems to upload multiple items into the
+                  selected sheet at once.
                 </p>
                 <textarea
                   rows={5}
@@ -581,7 +520,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
           </div>
         )}
 
-        {/* TAB 2: COLLECTIONS & SECTIONS */}
+        {/* TAB 2: SHEETS & SECTIONS */}
         {tab === "collections" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <form
@@ -593,7 +532,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                     title: colTitle.trim(),
                     slug: colSlug.trim() || slugify(colTitle),
                     kind: colKind,
-                    sub_category: colSubCat.trim(),
+                    sub_category: "",
                     description: colDesc.trim(),
                     badge_text: colBadge.trim(),
                     cover_image_url: colCover || null,
@@ -612,7 +551,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
               }}
               className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4"
             >
-              <h2 className="text-base font-bold">Create Collection / Sheet</h2>
+              <h2 className="text-base font-bold">Create Sheet</h2>
               <input
                 type="text"
                 required
@@ -621,7 +560,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   setColTitle(e.target.value);
                   if (!colSlug) setColSlug(slugify(e.target.value));
                 }}
-                placeholder="e.g., Core Java Complete Series"
+                placeholder="e.g., Java Series DSA Sheet"
                 className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
               />
               <div className="grid grid-cols-2 gap-3">
@@ -629,7 +568,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   type="text"
                   value={colSlug}
                   onChange={(e) => setColSlug(e.target.value)}
-                  placeholder="slug (e.g., java-series)"
+                  placeholder="slug (e.g., java-dsa-sheet)"
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs font-mono"
                 />
                 <select
@@ -644,22 +583,13 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   ))}
                 </select>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={colSubCat}
-                  onChange={(e) => setColSubCat(e.target.value)}
-                  placeholder="Subcategory (DBMS / OS / OOPs / Java)"
-                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-                />
-                <input
-                  type="text"
-                  value={colBadge}
-                  onChange={(e) => setColBadge(e.target.value)}
-                  placeholder="Badge text"
-                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-                />
-              </div>
+              <input
+                type="text"
+                value={colBadge}
+                onChange={(e) => setColBadge(e.target.value)}
+                placeholder="Badge text (e.g., Java Series)"
+                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
+              />
               <textarea
                 rows={2}
                 value={colDesc}
@@ -695,7 +625,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 disabled={busy}
                 className="w-full py-2.5 rounded-xl bg-[#FF6000] text-white text-xs font-bold cursor-pointer"
               >
-                Save Collection
+                Save Sheet
               </button>
             </form>
 
@@ -724,7 +654,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   onChange={(e) => setSecColId(e.target.value)}
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 >
-                  <option value="">Select Collection...</option>
+                  <option value="">Select Sheet...</option>
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
@@ -750,7 +680,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
 
               <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-2 max-h-80 overflow-y-auto">
                 <h3 className="text-sm font-bold mb-2">
-                  Collections ({collections.length})
+                  Active Sheets ({collections.length})
                 </h3>
                 {collections.map((c) => (
                   <div
@@ -780,401 +710,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
           </div>
         )}
 
-        {/* TAB 3: APTITUDE ARENA */}
-        {tab === "aptitude" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const res = await mutateCms("aptitude_topics", "upsert", {
-                  payload: {
-                    title: topicTitle.trim(),
-                    slug: topicSlug.trim() || slugify(topicTitle),
-                    category: topicCat,
-                    sort_order: topics.length + 1,
-                    is_published: true,
-                  },
-                });
-                if (res?.data) {
-                  setTopics((p) => [...p, res.data]);
-                  setTestTopicId(res.data.id);
-                  setTopicTitle("");
-                  setTopicSlug("");
-                }
-              }}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 space-y-3"
-            >
-              <h2 className="text-sm font-bold">1. Create Aptitude Topic</h2>
-              <input
-                type="text"
-                required
-                value={topicTitle}
-                onChange={(e) => setTopicTitle(e.target.value)}
-                placeholder="e.g., Core Java MCQs"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              <input
-                type="text"
-                value={topicSlug}
-                onChange={(e) => setTopicSlug(e.target.value)}
-                placeholder="slug (core-java)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              <select
-                value={topicCat}
-                onChange={(e) =>
-                  setTopicCat(e.target.value as "Technical" | "Non Technical")
-                }
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              >
-                <option value="Technical">Technical</option>
-                <option value="Non Technical">Non Technical</option>
-              </select>
-              <button
-                type="submit"
-                className="w-full py-2 rounded-xl bg-[#FF6000] text-white text-xs font-bold cursor-pointer"
-              >
-                Create Topic
-              </button>
-            </form>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!testTopicId) return;
-                const res = await mutateCms("aptitude_tests", "upsert", {
-                  payload: {
-                    topic_id: testTopicId,
-                    title: testTitle.trim(),
-                    slug: testSlug.trim() || slugify(testTitle),
-                    duration_minutes: testMins,
-                    sort_order: tests.length + 1,
-                    is_published: true,
-                  },
-                });
-                if (res?.data) {
-                  setTests((p) => [...p, res.data]);
-                  setQTestId(res.data.id);
-                  setTestTitle("");
-                  setTestSlug("");
-                }
-              }}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 space-y-3"
-            >
-              <h2 className="text-sm font-bold">2. Create Timed Test</h2>
-              <select
-                value={testTopicId}
-                onChange={(e) => setTestTopicId(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              >
-                <option value="">Select Topic...</option>
-                {topics.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                required
-                value={testTitle}
-                onChange={(e) => setTestTitle(e.target.value)}
-                placeholder="Test 1"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              <input
-                type="number"
-                value={testMins}
-                onChange={(e) => setTestMins(Number(e.target.value) || 30)}
-                placeholder="Minutes (30)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                className="w-full py-2 rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-bold cursor-pointer"
-              >
-                Create Test
-              </button>
-            </form>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!qTestId) return;
-                const marks = qDiff === "Easy" ? 1 : qDiff === "Medium" ? 2 : 3;
-                const res = await mutateCms("aptitude_questions", "upsert", {
-                  payload: {
-                    test_id: qTestId,
-                    question_number:
-                      questions.filter((q) => q.test_id === qTestId).length + 1,
-                    difficulty: qDiff,
-                    marks,
-                    prompt: qPrompt.trim(),
-                    options: qOpts,
-                    correct_index: qCorrectIdx,
-                    explanation: qExp.trim(),
-                  },
-                });
-                if (res?.data) {
-                  setQuestions((p) => [...p, res.data]);
-                  setQPrompt("");
-                  setQOpts(["", "", "", ""]);
-                  setQExp("");
-                }
-              }}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-5 space-y-3"
-            >
-              <h2 className="text-sm font-bold">3. Add Test Question</h2>
-              <select
-                value={qTestId}
-                onChange={(e) => setQTestId(e.target.value)}
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              >
-                <option value="">Select Test...</option>
-                {tests.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.title}
-                  </option>
-                ))}
-              </select>
-              <textarea
-                rows={2}
-                required
-                value={qPrompt}
-                onChange={(e) => setQPrompt(e.target.value)}
-                placeholder="Question prompt..."
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              {qOpts.map((opt, idx) => (
-                <input
-                  key={idx}
-                  type="text"
-                  required
-                  value={opt}
-                  onChange={(e) =>
-                    setQOpts((prev) => prev.map((v, i) => (i === idx ? e.target.value : v)))
-                  }
-                  placeholder={`Option ${idx + 1}`}
-                  className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-1.5 text-xs"
-                />
-              ))}
-              <div className="grid grid-cols-2 gap-2">
-                <select
-                  value={qDiff}
-                  onChange={(e) =>
-                    setQDiff(e.target.value as "Easy" | "Medium" | "Hard")
-                  }
-                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-                >
-                  <option value="Easy">Easy (1M)</option>
-                  <option value="Medium">Medium (2M)</option>
-                  <option value="Hard">Hard (3M)</option>
-                </select>
-                <select
-                  value={qCorrectIdx}
-                  onChange={(e) => setQCorrectIdx(Number(e.target.value))}
-                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-                >
-                  <option value={0}>Correct: Opt 1</option>
-                  <option value={1}>Correct: Opt 2</option>
-                  <option value={2}>Correct: Opt 3</option>
-                  <option value={3}>Correct: Opt 4</option>
-                </select>
-              </div>
-              <input
-                type="text"
-                value={qExp}
-                onChange={(e) => setQExp(e.target.value)}
-                placeholder="Short explanation..."
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2 text-xs"
-              />
-              <button
-                type="submit"
-                className="w-full py-2 rounded-xl bg-[#6C47FF] text-white text-xs font-bold cursor-pointer"
-              >
-                Add Question
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* TAB 4: COOL NOTES & RESUMES */}
-        {tab === "resources" && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const res = await mutateCms("cool_notes", "upsert", {
-                  payload: {
-                    title: noteTitle.trim(),
-                    topic: noteTopic.trim(),
-                    file_url: noteUrl.trim(),
-                    preview_url: noteUrl.trim(),
-                    description: noteDesc.trim(),
-                    sort_order: notes.length + 1,
-                    is_published: true,
-                  },
-                });
-                if (res?.data) {
-                  setNotes((p) => [res.data, ...p]);
-                  setNoteTitle("");
-                  setNoteUrl("");
-                  setNoteDesc("");
-                }
-              }}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-3"
-            >
-              <h2 className="text-base font-bold">Upload Cool Note (PDF)</h2>
-              <input
-                type="text"
-                required
-                value={noteTitle}
-                onChange={(e) => setNoteTitle(e.target.value)}
-                placeholder="Note Title (e.g., JVM Architecture Cheat Sheet)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
-              <input
-                type="text"
-                value={noteTopic}
-                onChange={(e) => setNoteTopic(e.target.value)}
-                placeholder="Topic (Java, DSA, SQL)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  required
-                  value={noteUrl}
-                  onChange={(e) => setNoteUrl(e.target.value)}
-                  placeholder="PDF URL (or upload PDF)"
-                  className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-                />
-                <label className="px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold cursor-pointer">
-                  Upload PDF
-                  <input
-                    type="file"
-                    accept="application/pdf"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const u = await uploadAsset(f, "notes");
-                      if (u) setNoteUrl(u);
-                    }}
-                  />
-                </label>
-              </div>
-              <textarea
-                rows={2}
-                value={noteDesc}
-                onChange={(e) => setNoteDesc(e.target.value)}
-                placeholder="Description..."
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-[#FF6000] text-white text-xs font-bold cursor-pointer"
-              >
-                Publish Note
-              </button>
-            </form>
-
-            <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                const res = await mutateCms("resume_templates", "upsert", {
-                  payload: {
-                    title: resTitle.trim(),
-                    category: resCat.trim(),
-                    thumbnail_url: resThumb.trim(),
-                    file_url: resUrl.trim(),
-                    sort_order: resumes.length + 1,
-                    is_published: true,
-                  },
-                });
-                if (res?.data) {
-                  setResumes((p) => [res.data, ...p]);
-                  setResTitle("");
-                  setResThumb("");
-                  setResUrl("");
-                }
-              }}
-              className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-3"
-            >
-              <h2 className="text-base font-bold">Upload Resume Template</h2>
-              <input
-                type="text"
-                required
-                value={resTitle}
-                onChange={(e) => setResTitle(e.target.value)}
-                placeholder="Template Name (e.g., Clean SDE 1-Page)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
-              <input
-                type="text"
-                value={resCat}
-                onChange={(e) => setResCat(e.target.value)}
-                placeholder="Category"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  value={resThumb}
-                  onChange={(e) => setResThumb(e.target.value)}
-                  placeholder="Thumbnail PNG URL"
-                  className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-                />
-                <label className="px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold cursor-pointer">
-                  Thumb
-                  <input
-                    type="file"
-                    accept="image/*"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const u = await uploadAsset(f, "resumes");
-                      if (u) setResThumb(u);
-                    }}
-                  />
-                </label>
-              </div>
-              <div className="flex gap-2">
-                <input
-                  type="url"
-                  required
-                  value={resUrl}
-                  onChange={(e) => setResUrl(e.target.value)}
-                  placeholder="Resume PDF/DOCX URL"
-                  className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-                />
-                <label className="px-3 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-semibold cursor-pointer">
-                  File
-                  <input
-                    type="file"
-                    accept=".pdf,.docx"
-                    className="hidden"
-                    onChange={async (e) => {
-                      const f = e.target.files?.[0];
-                      if (!f) return;
-                      const u = await uploadAsset(f, "resumes");
-                      if (u) setResUrl(u);
-                    }}
-                  />
-                </label>
-              </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-bold cursor-pointer"
-              >
-                Publish Resume Template
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* TAB 5: HOME PAGE & SETTINGS */}
+        {/* TAB 3: HOME PAGE & SETTINGS */}
         {tab === "home" && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
             <form
@@ -1186,7 +722,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
               }}
               className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-3"
             >
-              <h2 className="text-base font-bold">Site Branding & Links</h2>
+              <h2 className="text-base font-bold">Site Branding &amp; Links</h2>
               <input
                 type="text"
                 value={settings.hero_badge_text}
@@ -1261,7 +797,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                     title: showTitle.trim(),
                     body: showBody.trim(),
                     badge_meta: showBadge.trim(),
-                    row_group: showType === "marquee" ? 1 : 1,
+                    row_group: 1,
                     sort_order: showcase.length + 1,
                     is_published: true,
                   },

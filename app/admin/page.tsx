@@ -8,14 +8,9 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DEFAULT_SITE_SETTINGS } from "@/lib/data/defaults";
 import { AdminDashboard } from "@/components/admin/admin-dashboard";
 import type {
-  AptitudeQuestion,
-  AptitudeTest,
-  AptitudeTopic,
   Collection,
   CollectionSection,
-  CoolNote,
   HomeShowcaseItem,
-  ResumeTemplate,
   SiteSettings,
   WorkspaceItem,
 } from "@/types/database";
@@ -60,11 +55,6 @@ export default async function AdminPage() {
         initialCollections={[]}
         initialSections={[]}
         initialItems={[]}
-        initialTopics={[]}
-        initialTests={[]}
-        initialQuestions={[]}
-        initialNotes={[]}
-        initialResumes={[]}
       />
     );
   }
@@ -75,22 +65,16 @@ export default async function AdminPage() {
     { data: collectionRows },
     { data: sectionRows },
     { data: itemRows },
-    { data: topicRows },
-    { data: testRows },
-    { data: questionRows },
-    { data: noteRows },
-    { data: resumeRows },
   ] = await Promise.all([
     db.from("site_settings").select("*").eq("id", "default").maybeSingle(),
     db.from("home_showcase_items").select("*").order("sort_order"),
-    db.from("collections").select("*").order("sort_order"),
+    db
+      .from("collections")
+      .select("*")
+      .in("kind", ["dsa_sheet", "dsa_pattern", "package_dsa", "sql_sheet"])
+      .order("sort_order"),
     db.from("collection_sections").select("*").order("sort_order"),
     db.from("items").select("*").order("created_at", { ascending: false }).limit(200),
-    db.from("aptitude_topics").select("*").order("sort_order"),
-    db.from("aptitude_tests").select("*").order("sort_order"),
-    db.from("aptitude_questions").select("*").order("question_number").limit(300),
-    db.from("cool_notes").select("*").order("sort_order"),
-    db.from("resume_templates").select("*").order("sort_order"),
   ]);
 
   return (
@@ -101,11 +85,6 @@ export default async function AdminPage() {
       initialCollections={(collectionRows ?? []) as Collection[]}
       initialSections={(sectionRows ?? []) as CollectionSection[]}
       initialItems={(itemRows ?? []) as WorkspaceItem[]}
-      initialTopics={(topicRows ?? []) as AptitudeTopic[]}
-      initialTests={(testRows ?? []) as AptitudeTest[]}
-      initialQuestions={(questionRows ?? []) as AptitudeQuestion[]}
-      initialNotes={(noteRows ?? []) as CoolNote[]}
-      initialResumes={(resumeRows ?? []) as ResumeTemplate[]}
     />
   );
 }

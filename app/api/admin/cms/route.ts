@@ -10,11 +10,6 @@ const ALLOWED_TABLES = new Set([
   "collections",
   "collection_sections",
   "items",
-  "aptitude_topics",
-  "aptitude_tests",
-  "aptitude_questions",
-  "cool_notes",
-  "resume_templates",
 ]);
 
 const mutationSchema = z.object({

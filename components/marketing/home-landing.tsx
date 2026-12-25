@@ -6,12 +6,8 @@ import {
   ArrowRight,
   ChevronDown,
   Zap,
-  GitBranch,
+  FileCode2,
   Terminal,
-  CheckCircle2,
-  Star,
-  Clock,
-  FileText,
   Sparkles,
 } from "lucide-react";
 import type { HomeShowcaseItem, SiteSettings } from "@/types/database";
@@ -41,109 +37,47 @@ function FeatureMiniPreview({ meta }: { meta: string }) {
     );
   }
 
-  if (meta === "planly") {
-    return (
-      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs">
-        <div className="flex items-center gap-2 mb-3">
-          {["30d", "60d", "90d", "120d"].map((d) => (
-            <span
-              key={d}
-              className={cn(
-                "px-2.5 py-1 rounded-lg border text-[11px] font-medium",
-                d === "60d"
-                  ? "border-[#FF6000] bg-[#FF6000]/10 text-[#FF6000]"
-                  : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
-              )}
-            >
-              {d}
-            </span>
-          ))}
-        </div>
-        <div className="space-y-2">
-          <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-            <span className="font-medium">Java Core + Arrays</span>
-            <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-          </div>
-          <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-            <span className="font-medium">20 Essential Patterns</span>
-            <span className="text-[11px] text-zinc-500">Scheduled</span>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (meta === "analytics") {
-    return (
-      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs">
-        <div className="flex items-center justify-between mb-3">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-[#FF6000]">
-            Consistency Streak
-          </span>
-          <span className="text-zinc-500">Live Sync</span>
-        </div>
-        <div className="grid grid-cols-7 gap-1.5 text-center text-[10px]">
-          {[14, 15, 16, 17, 18, 19, 20].map((day, i) => (
-            <div
-              key={day}
-              className={cn(
-                "py-1.5 rounded-full border",
-                i >= 4
-                  ? "border-[#FF6000] text-[#FF6000] font-bold bg-[#FF6000]/10"
-                  : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
-              )}
-            >
-              {day}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (meta === "aptitude") {
-    return (
-      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs">
-        <div className="flex items-center justify-between mb-3">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border border-zinc-200 dark:border-zinc-800 text-[11px]">
-            <Clock className="w-3 h-3" /> 29:45
-          </span>
-          <span className="px-3 py-1 rounded-lg bg-[#FF6000] text-white font-semibold text-[11px]">
-            Submit
-          </span>
-        </div>
-        <div className="grid grid-cols-6 gap-1.5 text-center text-[10px]">
-          {[1, 2, 3, 4, 5, 6].map((n) => (
-            <div
-              key={n}
-              className={cn(
-                "py-1.5 rounded border",
-                n === 1
-                  ? "border-[#FF6000] bg-[#FF6000]/15 text-[#FF6000] font-bold"
-                  : "border-zinc-200 dark:border-zinc-800 text-zinc-500"
-              )}
-            >
-              {n}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  if (meta === "resources") {
+  if (meta === "package") {
     return (
       <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs space-y-2">
         <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-          <span className="inline-flex items-center gap-2 font-medium">
-            <FileText className="w-3.5 h-3.5 text-[#6C47FF]" />
-            JVM & Stack/Heap Visual Notes.pdf
-          </span>
-          <span className="text-[11px] text-zinc-500">Preview</span>
+          <span className="font-medium">Foundation &amp; Product Track</span>
+          <span className="text-[11px] text-[#FF6000] font-semibold">Tiered</span>
         </div>
         <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-          <span className="font-medium">Java Developer Q&A Sheet</span>
-          <Star className="w-3.5 h-3.5 text-amber-400" />
+          <span className="font-medium">Easy · Medium · Hard</span>
+          <span className="text-[11px] text-emerald-500 font-semibold">Filter</span>
+        </div>
+      </div>
+    );
+  }
+
+  if (meta === "sql") {
+    return (
+      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 font-mono text-xs overflow-hidden">
+        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2.5 mb-3">
+          <span className="text-zinc-500">SQL Sheet · Window Functions</span>
+          <span className="px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-500 text-[10px] font-sans font-semibold">
+            Medium
+          </span>
+        </div>
+        <pre className="text-zinc-700 dark:text-zinc-300 leading-relaxed overflow-hidden">
+          {`SELECT dept_id, emp_name,\n  DENSE_RANK() OVER (PARTITION BY dept_id ORDER BY salary DESC)\nFROM employees;`}
+        </pre>
+      </div>
+    );
+  }
+
+  if (meta === "patterns") {
+    return (
+      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs space-y-2">
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <span className="font-medium">20 Essential DSA Patterns</span>
+          <span className="text-[11px] text-emerald-500 font-semibold">Track</span>
+        </div>
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <span className="font-medium">Package Wise DSA Tiers</span>
+          <span className="text-[11px] text-[#FF6000] font-semibold">Filter</span>
         </div>
       </div>
     );
@@ -242,10 +176,10 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
             </Link>
 
             <Link
-              href="/preparation/planly"
+              href="/preparation/dsa-sheets"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-6 py-4 font-semibold font-lexend text-sm bg-white/85 dark:bg-zinc-900/85 border border-gray-200 dark:border-zinc-800 hover:border-orange-500/60 transition-colors"
             >
-              <GitBranch className="w-4 h-4 text-[#FF6000]" />
+              <FileCode2 className="w-4 h-4 text-[#FF6000]" />
               <span>{settings.secondary_cta_label}</span>
             </Link>
           </div>
@@ -268,8 +202,8 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
           </div>
           <p className="text-sm md:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed max-w-lg md:justify-self-end">
             Skip scattered browser tabs, lost GitHub gists, and messy bookmarks.
-            CodeWithSpecter brings every solved Java lesson, DSA sheet, Planly roadmap,
-            and interview note into one fast dashboard.
+            CodeWithSpecter brings every solved Java problem, DSA sheet, coding
+            pattern, and SQL query into one clean workspace.
           </p>
         </div>
 

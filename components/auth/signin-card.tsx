@@ -92,8 +92,8 @@ export function SignInCard({
           Welcome Back
         </h1>
         <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Sign in with Google to open the CodeWithSpecter workspace, track solved Java
-          problems, save bookmarks, and manage your study roadmap.
+          Sign in with Google to open the CodeWithSpecter sheets, track solved Java
+          &amp; SQL problems, and save revision bookmarks.
         </p>
 
         {!supabaseConfigured && (
