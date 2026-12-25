@@ -62,6 +62,10 @@ export async function getHomePageData(): Promise<{
   }
 }
 
+export function isYoutubeSeriesCollection(c: Pick<Collection, "kind" | "sub_category">): boolean {
+  return c.kind === "youtube_series" || c.sub_category === "youtube_series";
+}
+
 export async function getCollectionsByKind(
   kind: CollectionKind | CollectionKind[]
 ): Promise<(Collection & { item_count: number })[]> {
@@ -69,16 +73,27 @@ export async function getCollectionsByKind(
   if (!supabase) return [];
 
   try {
-    const kinds = Array.isArray(kind) ? kind : [kind];
+    const reqKinds = Array.isArray(kind) ? kind : [kind];
+    const wantsYoutube = reqKinds.includes("youtube_series");
+    const dbKinds = Array.from(
+      new Set(reqKinds.map((k) => (k === "youtube_series" ? "dsa_sheet" : k)))
+    );
+
     const { data: collections } = await supabase
       .from("collections")
       .select("*")
-      .in("kind", kinds)
+      .in("kind", dbKinds)
       .eq("is_published", true)
       .order("sort_order", { ascending: true })
       .order("created_at", { ascending: false });
 
-    const list = (collections ?? []) as Collection[];
+    let list = (collections ?? []) as Collection[];
+    if (wantsYoutube && !reqKinds.includes("dsa_sheet")) {
+      list = list.filter((c) => isYoutubeSeriesCollection(c));
+    } else if (!wantsYoutube && reqKinds.includes("dsa_sheet")) {
+      list = list.filter((c) => !isYoutubeSeriesCollection(c));
+    }
+
     if (list.length === 0) return [];
 
     const countsList = await Promise.all(
@@ -97,6 +112,12 @@ export async function getCollectionsByKind(
   } catch {
     return [];
   }
+}
+
+export async function getYoutubeSeriesCollections(): Promise<
+  (Collection & { item_count: number })[]
+> {
+  return getCollectionsByKind("youtube_series");
 }
 
 export async function getCollectionDetail(slug: string): Promise<{
@@ -169,25 +190,37 @@ export interface CompilerProblemSummary {
 
 export async function getCompilerCatalog(): Promise<{
   collections: Collection[];
+  sections: CollectionSection[];
   items: CompilerProblemSummary[];
 }> {
   const supabase = await createClient();
-  if (!supabase) return { collections: [], items: [] };
+  if (!supabase) return { collections: [], sections: [], items: [] };
 
   try {
     const { data: cols } = await supabase
       .from("collections")
       .select("*")
-      .in("kind", ["dsa_sheet", "dsa_pattern", "package_dsa", "sql_sheet"])
+      .in("kind", ["dsa_sheet", "youtube_series"])
       .eq("is_published", true)
       .order("sort_order", { ascending: true });
 
-    const collections = (cols ?? []) as Collection[];
-    if (collections.length === 0) return { collections: [], items: [] };
+    const collections = ((cols ?? []) as Collection[]).filter((c) =>
+      isYoutubeSeriesCollection(c)
+    );
+    if (collections.length === 0) {
+      return { collections: [], sections: [], items: [] };
+    }
 
     const colIds = collections.map((c) => c.id);
-    const items: CompilerProblemSummary[] = [];
 
+    const { data: secRows } = await supabase
+      .from("collection_sections")
+      .select("*")
+      .in("collection_id", colIds)
+      .order("sort_order", { ascending: true });
+    const sections = (secRows ?? []) as CollectionSection[];
+
+    const items: CompilerProblemSummary[] = [];
     for (let from = 0; ; from += 1000) {
       const { data: batch } = await supabase
         .from("items")
@@ -204,9 +237,9 @@ export async function getCompilerCatalog(): Promise<{
       if (rows.length < 1000) break;
     }
 
-    return { collections, items };
+    return { collections, sections, items };
   } catch {
-    return { collections: [], items: [] };
+    return { collections: [], sections: [], items: [] };
   }
 }
 

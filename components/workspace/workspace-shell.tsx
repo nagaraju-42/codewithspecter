@@ -9,6 +9,7 @@ import {
   BadgeDollarSign,
   Database,
   Terminal,
+  PlayCircle,
   PanelLeft,
   ChevronRight,
   ChevronDown,
@@ -26,6 +27,7 @@ import { cn } from "@/lib/utils";
 interface WorkspaceShellProps {
   user: SessionUser;
   dsaSheetsNav?: { slug: string; title: string }[];
+  youtubeSeriesNav?: { slug: string; title: string }[];
   children: React.ReactNode;
 }
 
@@ -33,12 +35,14 @@ interface NavLeaf {
   label: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
+  section?: string;
   subItems?: { label: string; href: string }[];
 }
 
 export function WorkspaceShell({
   user,
   dsaSheetsNav = [],
+  youtubeSeriesNav = [],
   children,
 }: WorkspaceShellProps) {
   const pathname = usePathname();
@@ -47,15 +51,27 @@ export function WorkspaceShell({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
+    "YouTube Series": true,
     "DSA Sheets": true,
   });
 
   const navItems: NavLeaf[] = useMemo(
     () => [
+      { label: "Online Compiler", href: "/preparation/compiler", icon: Terminal },
+      {
+        label: "YouTube Series",
+        href: "/preparation/youtube-series",
+        icon: PlayCircle,
+        subItems: youtubeSeriesNav.map((s) => ({
+          label: s.title,
+          href: `/preparation/youtube-series/${s.slug}`,
+        })),
+      },
       {
         label: "DSA Sheets",
         href: "/preparation/dsa-sheets",
         icon: FileCode2,
+        section: "SHEETS",
         subItems: dsaSheetsNav.map((s) => ({
           label: s.title,
           href: `/preparation/dsa-sheets/${s.slug}`,
@@ -72,9 +88,8 @@ export function WorkspaceShell({
         icon: BadgeDollarSign,
       },
       { label: "SQL Sheet", href: "/preparation/sql-sheet", icon: Database },
-      { label: "Online Compiler", href: "/preparation/compiler", icon: Terminal },
     ],
-    [dsaSheetsNav]
+    [dsaSheetsNav, youtubeSeriesNav]
   );
 
   const breadcrumbs = useMemo(() => {
@@ -82,11 +97,13 @@ export function WorkspaceShell({
     const pretty = (seg: string) =>
       seg === "compiler"
         ? "Online Compiler"
-        : seg
-            .replace(/-/g, " ")
-            .replace(/\b\w/g, (c) => c.toUpperCase())
-            .replace(/\bDsa\b/g, "DSA")
-            .replace(/\bSql\b/g, "SQL");
+        : seg === "youtube-series"
+          ? "YouTube Series"
+          : seg
+              .replace(/-/g, " ")
+              .replace(/\b\w/g, (c) => c.toUpperCase())
+              .replace(/\bDsa\b/g, "DSA")
+              .replace(/\bSql\b/g, "SQL");
 
     return parts.map((p, idx) => ({
       label: pretty(p),
@@ -131,13 +148,7 @@ export function WorkspaceShell({
         )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3 py-5 space-y-1.5">
-        {(isMobile || !collapsed) && (
-          <div className="px-2.5 pb-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
-            SHEETS
-          </div>
-        )}
-
+      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
@@ -147,6 +158,11 @@ export function WorkspaceShell({
 
           return (
             <div key={item.label}>
+              {item.section && (isMobile || !collapsed) && (
+                <div className="px-2.5 pt-4 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                  {item.section}
+                </div>
+              )}
               <div
                 className={cn(
                   "flex items-center justify-between rounded-lg transition-colors",

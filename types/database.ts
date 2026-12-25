@@ -2,7 +2,8 @@ export type CollectionKind =
   | "dsa_sheet"
   | "dsa_pattern"
   | "package_dsa"
-  | "sql_sheet";
+  | "sql_sheet"
+  | "youtube_series";
 
 export type Difficulty = "Easy" | "Medium" | "Hard" | "Beginner";
 

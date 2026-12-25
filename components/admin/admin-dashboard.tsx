@@ -42,13 +42,19 @@ interface AdminDashboardProps {
 }
 
 const COLLECTION_KINDS: { value: CollectionKind; label: string; routePrefix: string }[] = [
-  { value: "dsa_sheet", label: "DSA Sheet (YouTube / Roadmap)", routePrefix: "/preparation/dsa-sheets" },
+  { value: "youtube_series", label: "YouTube Series (Modules + Notes + Compiler)", routePrefix: "/preparation/youtube-series" },
+  { value: "dsa_sheet", label: "DSA Sheet (Roadmap)", routePrefix: "/preparation/dsa-sheets" },
   { value: "dsa_pattern", label: "20 DSA Patterns", routePrefix: "/preparation/20-essential-dsa-patterns" },
   { value: "package_dsa", label: "Package Wise DSA", routePrefix: "/preparation/package-wise-dsa-sheet" },
   { value: "sql_sheet", label: "SQL Sheet", routePrefix: "/preparation/sql-sheet" },
 ];
 
+function isYoutubeSeriesCol(col: Pick<Collection, "kind" | "sub_category">): boolean {
+  return col.kind === "youtube_series" || col.sub_category === "youtube_series";
+}
+
 function getCollectionHref(col: Collection): string {
+  if (isYoutubeSeriesCol(col)) return `/preparation/youtube-series/${col.slug}`;
   if (col.kind === "dsa_sheet") return `/preparation/dsa-sheets/${col.slug}`;
   if (col.kind === "dsa_pattern") return "/preparation/20-essential-dsa-patterns";
   if (col.kind === "package_dsa") return "/preparation/package-wise-dsa-sheet";
@@ -295,7 +301,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
     setEditingColId(c.id);
     setColTitle(c.title);
     setColSlug(c.slug);
-    setColKind(c.kind);
+    setColKind(isYoutubeSeriesCol(c) ? "youtube_series" : c.kind);
     setColDesc(c.description || "");
     setColBadge(c.badge_text || "CodeWithSpecter");
     setColCover(c.cover_image_url || "");
@@ -427,22 +433,43 @@ export function AdminDashboard(props: AdminDashboardProps) {
               }}
               className="lg:col-span-6 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold">
                   {editingItemId
-                    ? "Edit Problem & Solution"
-                    : "Upload New Problem / Solution"}
+                    ? "Edit Series Lesson / Problem"
+                    : "Upload YouTube Note, Tutorial or Problem"}
                 </h2>
-                {editingItemId && (
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={resetItemForm}
-                    className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-black dark:hover:text-white cursor-pointer"
+                    onClick={() => {
+                      setItemDiff("Beginner");
+                      setItemLang("java");
+                      setItemStatement(
+                        "Topic Overview: Explain what this concept solves, how Java executes it in memory/JVM, and when to use it."
+                      );
+                      setItemAnswer(
+                        "### Key Concept Breakdown\n1. Why it matters\n2. Syntax & Rules\n3. Common Mistake to Avoid\n\n### Example Walkthrough\n- Step 1: ...\n- Step 2: ..."
+                      );
+                      setItemCode(
+                        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Topic Example Ready!");\n    }\n}'
+                      );
+                    }}
+                    className="px-2.5 py-1 rounded-lg border border-[#6C47FF]/35 bg-[#6C47FF]/10 text-[#6C47FF] text-[11px] font-semibold hover:bg-[#6C47FF]/20 cursor-pointer"
                   >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Cancel Edit</span>
+                    + Topic Note Template
                   </button>
-                )}
+                  {editingItemId && (
+                    <button
+                      type="button"
+                      onClick={resetItemForm}
+                      className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-black dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Cancel Edit</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -454,10 +481,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   }}
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 >
-                  <option value="">Select Target Sheet...</option>
+                  <option value="">Select Target Series / Sheet...</option>
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.title} ({c.kind})
+                      {c.title} ({isYoutubeSeriesCol(c) ? "YouTube Series" : c.kind})
                     </option>
                   ))}
                 </select>
@@ -875,11 +902,12 @@ export function AdminDashboard(props: AdminDashboardProps) {
               onSubmit={async (e) => {
                 e.preventDefault();
                 if (!colTitle.trim()) return;
+                const isYt = colKind === "youtube_series";
                 const payload: Record<string, unknown> = {
                   title: colTitle.trim(),
                   slug: colSlug.trim() || slugify(colTitle),
-                  kind: colKind,
-                  sub_category: "",
+                  kind: isYt ? "dsa_sheet" : colKind,
+                  sub_category: isYt ? "youtube_series" : "",
                   description: colDesc.trim(),
                   badge_text: colBadge.trim(),
                   cover_image_url: colCover.trim() || null,
@@ -905,20 +933,34 @@ export function AdminDashboard(props: AdminDashboardProps) {
               }}
               className="lg:col-span-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-4"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="text-base font-bold">
-                  {editingColId ? "Edit Sheet" : "Create New YouTube / DSA Sheet"}
+                  {editingColId ? "Edit Series / Sheet" : "Create YouTube Series / Sheet"}
                 </h2>
-                {editingColId && (
-                  <button
-                    type="button"
-                    onClick={resetColForm}
-                    className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-black dark:hover:text-white cursor-pointer"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    <span>Cancel</span>
-                  </button>
-                )}
+                <div className="flex items-center gap-2">
+                  {!editingColId && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setColKind("youtube_series");
+                        setColBadge("HeyNagaraju · YouTube Series");
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-[#FF6000]/10 text-[#FF6000] text-[11px] font-semibold hover:bg-[#FF6000]/20 cursor-pointer"
+                    >
+                      + YouTube Series Preset
+                    </button>
+                  )}
+                  {editingColId && (
+                    <button
+                      type="button"
+                      onClick={resetColForm}
+                      className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-black dark:hover:text-white cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      <span>Cancel</span>
+                    </button>
+                  )}
+                </div>
               </div>
 
               <input
@@ -1138,8 +1180,8 @@ export function AdminDashboard(props: AdminDashboardProps) {
                           <div>
                             <p className="font-bold text-sm">{c.title}</p>
                             <p className="text-[11px] text-zinc-500">
-                              {c.kind} · /{c.slug} · {colCount} items ·{" "}
-                              {c.is_published ? "Live" : "Hidden"}
+                              {isYoutubeSeriesCol(c) ? "youtube_series" : c.kind} · /{c.slug} ·{" "}
+                              {colCount} items · {c.is_published ? "Live" : "Hidden"}
                             </p>
                           </div>
                           <div className="flex items-center gap-1.5">
