@@ -353,30 +353,33 @@ export function SheetWorkspace({
         key={item.id}
         className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="flex flex-col md:grid md:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] md:items-center gap-2.5 md:gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
-          <div className="flex items-center gap-3 md:justify-center">
+        <div className="flex flex-col lg:grid lg:grid-cols-[44px_minmax(180px,1fr)_96px_84px_108px_84px_76px] xl:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] lg:items-center gap-2 lg:gap-3 px-3.5 lg:px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+          <div className="flex items-center gap-2.5 lg:justify-center">
             {renderStatusCheckbox(item, isCompleted)}
             <button
               type="button"
               onClick={() => toggleExpand(item.id)}
-              className="md:hidden text-left text-sm font-medium flex-1 min-w-0 truncate cursor-pointer"
+              className="lg:hidden text-left text-sm font-medium flex-1 min-w-0 truncate cursor-pointer"
             >
               {indexNum}. {item.title}
             </button>
-            <button
-              type="button"
-              onClick={() => toggleExpand(item.id)}
-              aria-label="Toggle mobile solution"
-              className="md:hidden p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white shrink-0 cursor-pointer"
-            >
-              {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
-            </button>
+            <div className="lg:hidden flex items-center gap-0.5 shrink-0">
+              {renderBookmarkStar(item, isBookmarked)}
+              <button
+                type="button"
+                onClick={() => toggleExpand(item.id)}
+                aria-label="Toggle mobile solution"
+                className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white shrink-0 cursor-pointer"
+              >
+                {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </button>
+            </div>
           </div>
 
           <button
             type="button"
             onClick={() => toggleExpand(item.id)}
-            className="hidden md:flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+            className="hidden lg:flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
           >
             <span className="text-xs text-zinc-500 font-mono shrink-0">
               {indexNum}.
@@ -396,9 +399,9 @@ export function SheetWorkspace({
             </span>
           </button>
 
-          <div className="flex flex-wrap items-center gap-2 pl-8 md:pl-0 md:contents">
+          <div className="flex flex-wrap items-center gap-1.5 pl-8 lg:pl-0 lg:contents">
             <div className="flex items-center justify-center">
-              <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 truncate max-w-[110px]">
+              <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 truncate max-w-[100px]">
                 {topicTag}
               </span>
             </div>
@@ -438,13 +441,13 @@ export function SheetWorkspace({
               )}
             </div>
 
-            <div className="flex md:justify-center items-center">
-              <span className="px-3 py-1 rounded-full bg-violet-600/20 border border-violet-500/35 text-violet-600 dark:text-violet-300 text-[11px] font-semibold whitespace-nowrap">
+            <div className="flex lg:justify-center items-center">
+              <span className="px-2.5 lg:px-3 py-0.5 lg:py-1 rounded-full bg-violet-600/20 border border-violet-500/35 text-violet-600 dark:text-violet-300 text-[11px] font-semibold whitespace-nowrap">
                 {item.package_tier || "3 - 5 LPA"}
               </span>
             </div>
 
-            <div className="flex md:justify-center items-center">
+            <div className="flex lg:justify-center items-center">
               <span
                 className={cn(
                   "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
@@ -455,13 +458,13 @@ export function SheetWorkspace({
               </span>
             </div>
 
-            <div className="ml-auto md:ml-0 flex items-center justify-end md:justify-center gap-1">
+            <div className="hidden lg:flex items-center justify-center gap-1">
               {renderBookmarkStar(item, isBookmarked)}
               <button
                 type="button"
                 onClick={() => toggleExpand(item.id)}
                 aria-label="Toggle solution"
-                className="hidden md:inline-flex p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+                className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
               >
                 {isExpanded ? (
                   <ChevronUp className="w-4 h-4" />
@@ -870,7 +873,7 @@ export function SheetWorkspace({
         </div>
       ) : isPackageSheet ? (
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#0E0E11] overflow-hidden">
-          <div className="hidden md:grid grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
+          <div className="hidden lg:grid lg:grid-cols-[44px_minmax(180px,1fr)_96px_84px_108px_84px_76px] xl:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
             <span className="text-center">STATUS</span>
             <span>PROBLEM</span>
             <span className="text-center">TOPIC</span>
