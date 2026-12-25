@@ -116,25 +116,38 @@ export async function getCollectionDetail(slug: string): Promise<{
 
     if (!collection) return { collection: null, sections: [], items: [] };
 
-    const [{ data: sections }, { data: items }] = await Promise.all([
-      supabase
+    const sections: CollectionSection[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data: batch } = await supabase
         .from("collection_sections")
         .select("*")
         .eq("collection_id", collection.id)
-        .order("sort_order", { ascending: true }),
-      supabase
+        .order("sort_order", { ascending: true })
+        .range(from, from + 999);
+      const rows = (batch ?? []) as CollectionSection[];
+      sections.push(...rows);
+      if (rows.length < 1000) break;
+    }
+
+    const items: WorkspaceItem[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data: batch } = await supabase
         .from("items")
         .select("*")
         .eq("collection_id", collection.id)
         .eq("is_published", true)
         .order("sort_order", { ascending: true })
-        .order("created_at", { ascending: true }),
-    ]);
+        .order("created_at", { ascending: true })
+        .range(from, from + 999);
+      const rows = (batch ?? []) as WorkspaceItem[];
+      items.push(...rows);
+      if (rows.length < 1000) break;
+    }
 
     return {
       collection: collection as Collection,
-      sections: (sections ?? []) as CollectionSection[],
-      items: (items ?? []) as WorkspaceItem[],
+      sections,
+      items,
     };
   } catch {
     return { collection: null, sections: [], items: [] };
@@ -148,14 +161,18 @@ export async function getUserProgressMap(
   if (!supabase) return {};
 
   try {
-    const { data } = await supabase
-      .from("user_item_progress")
-      .select("*")
-      .eq("user_id", userId);
-
     const map: Record<string, UserItemProgress> = {};
-    for (const row of (data ?? []) as UserItemProgress[]) {
-      map[row.item_id] = row;
+    for (let from = 0; ; from += 1000) {
+      const { data } = await supabase
+        .from("user_item_progress")
+        .select("*")
+        .eq("user_id", userId)
+        .range(from, from + 999);
+      const rows = (data ?? []) as UserItemProgress[];
+      for (const row of rows) {
+        map[row.item_id] = row;
+      }
+      if (rows.length < 1000) break;
     }
     return map;
   } catch {

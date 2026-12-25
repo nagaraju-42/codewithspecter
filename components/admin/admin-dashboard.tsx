@@ -714,7 +714,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 </div>
 
                 <div className="max-h-[430px] overflow-y-auto divide-y divide-zinc-200 dark:divide-zinc-900">
-                  {filteredItems.map((it) => {
+                  {filteredItems.slice(0, 150).map((it) => {
                     const col = collectionMap.get(it.collection_id);
                     const sec = it.section_id ? sectionMap.get(it.section_id) : null;
                     return (

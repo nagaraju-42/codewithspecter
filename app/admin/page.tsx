@@ -69,8 +69,6 @@ export default async function AdminPage({
     { data: settingsRow },
     { data: showcaseRows },
     { data: collectionRows },
-    { data: sectionRows },
-    { data: itemRows },
   ] = await Promise.all([
     db.from("site_settings").select("*").eq("id", "default").maybeSingle(),
     db.from("home_showcase_items").select("*").order("sort_order"),
@@ -79,9 +77,32 @@ export default async function AdminPage({
       .select("*")
       .in("kind", ["dsa_sheet", "dsa_pattern", "package_dsa", "sql_sheet"])
       .order("sort_order"),
-    db.from("collection_sections").select("*").order("sort_order"),
-    db.from("items").select("*").order("sort_order").order("created_at", { ascending: false }).limit(2000),
   ]);
+
+  const sectionRows: CollectionSection[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: batch } = await db
+      .from("collection_sections")
+      .select("*")
+      .order("sort_order")
+      .range(from, from + 999);
+    const rows = (batch ?? []) as CollectionSection[];
+    sectionRows.push(...rows);
+    if (rows.length < 1000) break;
+  }
+
+  const itemRows: WorkspaceItem[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: batch } = await db
+      .from("items")
+      .select("*")
+      .order("sort_order")
+      .order("created_at", { ascending: false })
+      .range(from, from + 999);
+    const rows = (batch ?? []) as WorkspaceItem[];
+    itemRows.push(...rows);
+    if (rows.length < 1000) break;
+  }
 
   return (
     <AdminDashboard
@@ -90,8 +111,8 @@ export default async function AdminPage({
       initialSettings={(settingsRow as SiteSettings | null) ?? DEFAULT_SITE_SETTINGS}
       initialShowcase={(showcaseRows ?? []) as HomeShowcaseItem[]}
       initialCollections={(collectionRows ?? []) as Collection[]}
-      initialSections={(sectionRows ?? []) as CollectionSection[]}
-      initialItems={(itemRows ?? []) as WorkspaceItem[]}
+      initialSections={sectionRows}
+      initialItems={itemRows}
     />
   );
 }

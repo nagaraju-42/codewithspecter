@@ -76,7 +76,7 @@ export function SheetWorkspace({
       });
     } else {
       sections.forEach((s, idx) => {
-        init[s.id] = idx < 3 || Boolean(s.parent_section_id);
+        init[s.id] = idx === 0 || Boolean(s.parent_section_id);
       });
     }
     return init;
