@@ -17,7 +17,12 @@ import type {
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminPage() {
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ collection?: string }>;
+}) {
+  const params = await searchParams;
   const { user } = await getCurrentSessionUser();
   if (!user) {
     redirect("/signin?callbackUrl=/admin");
@@ -50,6 +55,7 @@ export default async function AdminPage() {
     return (
       <AdminDashboard
         adminEmail={user.email}
+        initialCollectionId={params.collection}
         initialSettings={DEFAULT_SITE_SETTINGS}
         initialShowcase={[]}
         initialCollections={[]}
@@ -74,12 +80,13 @@ export default async function AdminPage() {
       .in("kind", ["dsa_sheet", "dsa_pattern", "package_dsa", "sql_sheet"])
       .order("sort_order"),
     db.from("collection_sections").select("*").order("sort_order"),
-    db.from("items").select("*").order("created_at", { ascending: false }).limit(200),
+    db.from("items").select("*").order("sort_order").order("created_at", { ascending: false }).limit(2000),
   ]);
 
   return (
     <AdminDashboard
       adminEmail={user.email}
+      initialCollectionId={params.collection}
       initialSettings={(settingsRow as SiteSettings | null) ?? DEFAULT_SITE_SETTINGS}
       initialShowcase={(showcaseRows ?? []) as HomeShowcaseItem[]}
       initialCollections={(collectionRows ?? []) as Collection[]}
