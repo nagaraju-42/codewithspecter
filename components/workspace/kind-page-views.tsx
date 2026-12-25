@@ -66,6 +66,7 @@ export async function KindDirectoryView({
       searchable={searchable}
       searchPlaceholder={searchPlaceholder}
       itemLabel={itemLabel}
+      isAdmin={user?.isAdmin}
     />
   );
 }

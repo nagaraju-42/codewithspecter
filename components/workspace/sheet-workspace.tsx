@@ -12,6 +12,7 @@ import {
   Search,
   Image as ImageIcon,
   X,
+  Code2,
 } from "lucide-react";
 import { YouTubeIcon } from "@/components/brand/youtube-icon";
 import type {
@@ -31,18 +32,18 @@ interface SheetWorkspaceProps {
   isAdmin?: boolean;
 }
 
-const DIFF_COLOR: Record<Difficulty, string> = {
+const DIFF_PILL: Record<Difficulty, string> = {
   Easy: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
   Beginner: "bg-emerald-500/15 text-emerald-500 border-emerald-500/30",
   Medium: "bg-amber-500/15 text-amber-500 border-amber-500/30",
   Hard: "bg-red-500/15 text-red-500 border-red-500/30",
 };
 
-const DIFF_DOT: Record<Difficulty, string> = {
-  Easy: "bg-emerald-500",
-  Beginner: "bg-emerald-500",
-  Medium: "bg-amber-500",
-  Hard: "bg-red-500",
+const DIFF_TEXT: Record<Difficulty, string> = {
+  Easy: "text-emerald-500 dark:text-emerald-400",
+  Beginner: "text-emerald-500 dark:text-emerald-400",
+  Medium: "text-amber-500 dark:text-amber-400",
+  Hard: "text-red-500 dark:text-red-400",
 };
 
 export function SheetWorkspace({
@@ -52,25 +53,46 @@ export function SheetWorkspace({
   initialProgress,
   isAdmin,
 }: SheetWorkspaceProps) {
+  const isPackageSheet = collection.kind === "package_dsa";
+  const isSqlSheet = collection.kind === "sql_sheet";
+  const isPatternSheet = collection.kind === "dsa_pattern";
+
   const [progress, setProgress] =
     useState<Record<string, UserItemProgress>>(initialProgress);
   const [filter, setFilter] = useState<
     "All" | "Easy" | "Medium" | "Hard" | "Bookmarked"
   >("All");
+  const [packageFilter, setPackageFilter] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [readMore, setReadMore] = useState(false);
   const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({});
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
-    sections.forEach((s, idx) => {
-      init[s.id] = idx < 3;
-    });
+    if (isPatternSheet) {
+      // Expand sections that already contain items (or first section) so 20 pattern list stays scannable like Hynts
+      const activeIds = new Set(items.map((i) => i.section_id).filter(Boolean));
+      sections.forEach((s, idx) => {
+        init[s.id] = activeIds.size > 0 ? activeIds.has(s.id) : idx === 0;
+      });
+    } else {
+      sections.forEach((s, idx) => {
+        init[s.id] = idx < 3 || Boolean(s.parent_section_id);
+      });
+    }
     return init;
   });
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+
+  const packageOptions = useMemo(() => {
+    const tiers = new Set<string>();
+    for (const it of items) {
+      if (it.package_tier) tiers.add(it.package_tier);
+    }
+    return Array.from(tiers);
+  }, [items]);
 
   const counts = useMemo(() => {
     let easy = 0;
@@ -101,18 +123,21 @@ export function SheetWorkspace({
       if (filter === "Medium" && item.difficulty !== "Medium") return false;
       if (filter === "Hard" && item.difficulty !== "Hard") return false;
       if (filter === "Bookmarked" && !progress[item.id]?.is_bookmarked) return false;
+      if (isPackageSheet && packageFilter !== "All" && item.package_tier !== packageFilter)
+        return false;
 
       if (q) {
         const match =
           item.title.toLowerCase().includes(q) ||
           item.episode_label.toLowerCase().includes(q) ||
+          item.package_tier.toLowerCase().includes(q) ||
           item.tags.some((t) => t.toLowerCase().includes(q)) ||
           item.company_tags.some((c) => c.toLowerCase().includes(q));
         if (!match) return false;
       }
       return true;
     });
-  }, [items, filter, search, progress]);
+  }, [items, filter, packageFilter, isPackageSheet, search, progress]);
 
   const syncProgress = async (
     itemId: string,
@@ -132,7 +157,7 @@ export function SheetWorkspace({
       is_bookmarked: patch.isBookmarked ?? current.is_bookmarked,
       personal_note: patch.personalNote ?? current.personal_note,
       completed_at:
-        (patch.isCompleted ?? current.is_completed)
+        patch.isCompleted ?? current.is_completed
           ? current.completed_at ?? new Date().toISOString()
           : null,
     };
@@ -145,6 +170,9 @@ export function SheetWorkspace({
       body: JSON.stringify({ itemId, ...patch }),
     }).catch(() => {});
   };
+
+  const toggleExpand = (id: string) =>
+    setExpandedItemIds((prev) => ({ ...prev, [id]: !prev[id] }));
 
   const handleCopyCode = async (id: string, code: string) => {
     await navigator.clipboard.writeText(code);
@@ -159,49 +187,388 @@ export function SheetWorkspace({
     setSavingNoteId(null);
   };
 
-  const radius = 26;
+  const radius = 24;
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference - (counts.pct / 100) * circumference;
 
-  const renderItemRow = (item: WorkspaceItem, indexNum: number) => {
+  const renderStatusCheckbox = (item: WorkspaceItem, isCompleted: boolean) => (
+    <button
+      type="button"
+      onClick={() => syncProgress(item.id, { isCompleted: !isCompleted })}
+      aria-label={`Mark ${item.title} completed`}
+      className={cn(
+        "w-5 h-5 rounded-md border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer",
+        isCompleted
+          ? "bg-emerald-500 border-emerald-500 text-white"
+          : "border-zinc-300 dark:border-zinc-600 hover:border-zinc-400"
+      )}
+    >
+      {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+    </button>
+  );
+
+  const renderBookmarkStar = (item: WorkspaceItem, isBookmarked: boolean) => (
+    <button
+      type="button"
+      onClick={() => syncProgress(item.id, { isBookmarked: !isBookmarked })}
+      aria-label={`Bookmark ${item.title}`}
+      className="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
+    >
+      <Star
+        className={cn(
+          "w-4 h-4",
+          isBookmarked
+            ? "fill-amber-400 text-amber-400"
+            : "text-zinc-400 dark:text-zinc-500"
+        )}
+      />
+    </button>
+  );
+
+  const renderSolutionDrawer = (item: WorkspaceItem) => {
+    const p = progress[item.id];
+    const noteValue =
+      noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : p?.personal_note ?? "";
+
+    return (
+      <div className="px-4 md:px-6 pb-5 pt-3 bg-zinc-50/80 dark:bg-[#0D0D10] border-t border-zinc-200/70 dark:border-zinc-800/60 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
+            <span>{isSqlSheet ? "ANSWER & SQL QUERY" : "SOLUTION & EXPLANATION"}</span>
+            <span
+              className={cn(
+                "px-2 py-0.5 rounded-full border normal-case",
+                DIFF_PILL[item.difficulty]
+              )}
+            >
+              {item.difficulty}
+            </span>
+            {item.time_complexity && (
+              <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
+                Time: {item.time_complexity}
+              </span>
+            )}
+            {item.space_complexity && (
+              <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
+                Space: {item.space_complexity}
+              </span>
+            )}
+          </div>
+
+          {item.article_url && (
+            <a
+              href={item.article_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs text-[#6C47FF] hover:underline"
+            >
+              <FileText className="w-3.5 h-3.5" />
+              <span>Reference Article</span>
+            </a>
+          )}
+        </div>
+
+        {item.problem_statement && (
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">
+            {item.problem_statement}
+          </div>
+        )}
+
+        {item.answer_markdown && (
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-xs md:text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
+            {item.answer_markdown}
+          </div>
+        )}
+
+        {item.code_snippet && (
+          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 text-zinc-100 overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-800 text-xs text-zinc-400">
+              <span className="font-mono uppercase">{item.code_language || "java"}</span>
+              <button
+                type="button"
+                onClick={() => handleCopyCode(item.id, item.code_snippet)}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+              >
+                {copiedId === item.id ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-400" />
+                    <span className="text-emerald-400">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy Code</span>
+                  </>
+                )}
+              </button>
+            </div>
+            <pre className="p-4 overflow-x-auto font-mono text-xs md:text-sm leading-relaxed">
+              <code>{item.code_snippet}</code>
+            </pre>
+          </div>
+        )}
+
+        {item.whiteboard_image_url && (
+          <div>
+            <button
+              type="button"
+              onClick={() => setLightboxUrl(item.whiteboard_image_url)}
+              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs font-medium hover:border-[#6C47FF] transition-colors cursor-pointer"
+            >
+              <ImageIcon className="w-4 h-4 text-[#6C47FF]" />
+              <span>View Baraa Whiteboard Diagram</span>
+            </button>
+          </div>
+        )}
+
+        <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800/70">
+          <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
+            My Revision Note
+          </label>
+          <div className="flex flex-col sm:flex-row gap-2">
+            <textarea
+              rows={2}
+              value={noteValue}
+              onChange={(e) =>
+                setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+              }
+              placeholder="Write a quick reminder or edge case for revision..."
+              className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-xs focus:outline-none focus:border-[#6C47FF]"
+            />
+            <button
+              type="button"
+              onClick={() => handleSaveNote(item.id)}
+              disabled={savingNoteId === item.id}
+              className="px-4 py-2 rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-semibold hover:opacity-90 transition-opacity self-start cursor-pointer"
+            >
+              {savingNoteId === item.id ? "Saving..." : "Save Note"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  /* 1. Package Wise DSA Row (matches Hynts 7-column layout) */
+  const renderPackageRow = (item: WorkspaceItem, indexNum: number) => {
     const p = progress[item.id];
     const isCompleted = Boolean(p?.is_completed);
     const isBookmarked = Boolean(p?.is_bookmarked);
     const isExpanded = Boolean(expandedItemIds[item.id]);
-    const noteValue =
-      noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : p?.personal_note ?? "";
+    const topicTag = item.tags[0] || "DSA";
 
     return (
       <div
         key={item.id}
         className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
-          <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="grid grid-cols-1 md:grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] items-center gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+          <div className="flex items-center gap-3 md:justify-center">
+            {renderStatusCheckbox(item, isCompleted)}
             <button
               type="button"
-              onClick={() => syncProgress(item.id, { isCompleted: !isCompleted })}
-              aria-label={`Mark ${item.title} completed`}
+              onClick={() => toggleExpand(item.id)}
+              className="md:hidden text-left text-sm font-medium flex-1 truncate cursor-pointer"
+            >
+              {indexNum}. {item.title}
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleExpand(item.id)}
+            className="hidden md:flex items-center gap-2.5 text-left min-w-0 cursor-pointer"
+          >
+            <span className="text-xs text-zinc-500 font-mono shrink-0">
+              {indexNum}.
+            </span>
+            {item.episode_label && (
+              <span className="px-2 py-0.5 rounded-md bg-[#6C47FF]/15 text-[#6C47FF] text-[11px] font-semibold shrink-0">
+                {item.episode_label}
+              </span>
+            )}
+            <span
               className={cn(
-                "w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer",
-                isCompleted
-                  ? "bg-emerald-500 border-emerald-500 text-white"
-                  : "border-zinc-300 dark:border-zinc-700 hover:border-zinc-500"
+                "text-sm font-medium truncate",
+                isCompleted && "line-through text-zinc-400 dark:text-zinc-500"
               )}
             >
-              {isCompleted && <Check className="w-3.5 h-3.5 stroke-[3]" />}
+              {item.title}
+            </span>
+          </button>
+
+          <div className="hidden md:flex items-center justify-center">
+            <span className="px-2.5 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 truncate max-w-full">
+              {topicTag}
+            </span>
+          </div>
+
+          <div className="hidden md:flex items-center justify-center gap-2">
+            {item.practice_url ? (
+              <a
+                href={item.practice_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={item.practice_platform || "Open Problem"}
+                className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-emerald-500 hover:border-emerald-500 transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => toggleExpand(item.id)}
+                title="View Inline Code"
+                className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-[#6C47FF] hover:border-[#6C47FF] transition-colors cursor-pointer"
+              >
+                <Code2 className="w-3.5 h-3.5" />
+              </button>
+            )}
+
+            {item.youtube_url && (
+              <a
+                href={item.youtube_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Watch video"
+                className="p-1 rounded-full bg-red-500/10 text-red-500 hover:bg-red-500/20"
+              >
+                <YouTubeIcon className="w-4 h-4" />
+              </a>
+            )}
+          </div>
+
+          <div className="flex md:justify-center items-center">
+            <span className="px-3 py-1 rounded-full bg-violet-600/20 border border-violet-500/35 text-violet-600 dark:text-violet-300 text-[11px] font-semibold whitespace-nowrap">
+              {item.package_tier || "3 - 5 LPA"}
+            </span>
+          </div>
+
+          <div className="flex md:justify-center items-center">
+            <span
+              className={cn(
+                "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                DIFF_PILL[item.difficulty]
+              )}
+            >
+              {item.difficulty}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-end md:justify-center gap-1">
+            {renderBookmarkStar(item, isBookmarked)}
+            <button
+              type="button"
+              onClick={() => toggleExpand(item.id)}
+              aria-label="Toggle solution"
+              className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+            >
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
             </button>
+          </div>
+        </div>
+
+        {isExpanded && renderSolutionDrawer(item)}
+      </div>
+    );
+  };
+
+  /* 2. SQL Sheet Flat Expandable Row (matches Hynts SQL Sheet layout) */
+  const renderSqlRow = (item: WorkspaceItem, indexNum: number) => {
+    const p = progress[item.id];
+    const isCompleted = Boolean(p?.is_completed);
+    const isBookmarked = Boolean(p?.is_bookmarked);
+    const isExpanded = Boolean(expandedItemIds[item.id]);
+
+    return (
+      <div
+        key={item.id}
+        className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
+      >
+        <div className="grid grid-cols-[44px_1fr_auto] sm:grid-cols-[52px_1fr_92px_96px_44px] items-center gap-3 px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+          <div className="flex items-center justify-center">
+            {renderStatusCheckbox(item, isCompleted)}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => toggleExpand(item.id)}
+            className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
+          >
+            <span className="text-xs text-zinc-500 font-mono shrink-0">
+              {indexNum}.
+            </span>
+            <span
+              className={cn(
+                "text-sm font-medium truncate",
+                isCompleted && "line-through text-zinc-400 dark:text-zinc-500"
+              )}
+            >
+              {item.title}
+            </span>
+          </button>
+
+          <div className="flex sm:justify-center items-center">
+            {renderBookmarkStar(item, isBookmarked)}
+          </div>
+
+          <div className="hidden sm:flex justify-center items-center">
+            <span
+              className={cn(
+                "px-2.5 py-0.5 rounded-full border text-[11px] font-semibold",
+                DIFF_PILL[item.difficulty]
+              )}
+            >
+              {item.difficulty}
+            </span>
+          </div>
+
+          <div className="flex justify-end items-center">
+            <button
+              type="button"
+              onClick={() => toggleExpand(item.id)}
+              aria-label="Toggle SQL query answer"
+              className="p-1.5 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+            >
+              {isExpanded ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {isExpanded && renderSolutionDrawer(item)}
+      </div>
+    );
+  };
+
+  /* 3. Standard DSA Sheet / 20 Patterns Row (matches Strivers / 20 Patterns row UI) */
+  const renderAccordionItemRow = (item: WorkspaceItem) => {
+    const p = progress[item.id];
+    const isCompleted = Boolean(p?.is_completed);
+    const isBookmarked = Boolean(p?.is_bookmarked);
+    const isExpanded = Boolean(expandedItemIds[item.id]);
+
+    return (
+      <div
+        key={item.id}
+        className="border-t border-zinc-200 dark:border-zinc-800/80 transition-colors"
+      >
+        <div className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 px-5 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+          <div className="flex items-center gap-3.5 min-w-0 flex-1">
+            {renderStatusCheckbox(item, isCompleted)}
 
             <button
               type="button"
-              onClick={() =>
-                setExpandedItemIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-              }
+              onClick={() => toggleExpand(item.id)}
               className="flex items-center gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
             >
-              <span className="text-xs text-zinc-400 font-mono shrink-0">
-                {indexNum}.
-              </span>
               {item.episode_label && (
                 <span className="px-2 py-0.5 rounded-md bg-[#6C47FF]/15 text-[#6C47FF] text-[11px] font-semibold shrink-0">
                   {item.episode_label}
@@ -218,21 +585,22 @@ export function SheetWorkspace({
             </button>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0 ml-8 sm:ml-0">
+          <div className="flex items-center gap-3.5 shrink-0 ml-8 sm:ml-0">
             {item.practice_url && (
               <a
                 href={item.practice_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 title={item.practice_platform || "Practice Problem"}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-zinc-200 dark:border-zinc-800 text-[11px] text-zinc-600 dark:text-zinc-300 hover:border-zinc-400"
+                className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-zinc-700 dark:text-zinc-200 hover:border-zinc-400"
               >
-                <ExternalLink className="w-3 h-3" />
-                <span className="hidden md:inline">
-                  {item.practice_platform || "Practice"}
-                </span>
+                <ExternalLink className="w-3.5 h-3.5" />
               </a>
             )}
+
+            <span className={cn("text-xs font-medium min-w-[54px]", DIFF_TEXT[item.difficulty])}>
+              {item.difficulty}
+            </span>
 
             {item.youtube_url && (
               <a
@@ -246,35 +614,11 @@ export function SheetWorkspace({
               </a>
             )}
 
-            <button
-              type="button"
-              onClick={() => syncProgress(item.id, { isBookmarked: !isBookmarked })}
-              aria-label="Bookmark for revision"
-              className="p-1.5 rounded-lg hover:bg-zinc-200/70 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
-            >
-              <Star
-                className={cn(
-                  "w-4 h-4",
-                  isBookmarked
-                    ? "fill-amber-400 text-amber-400"
-                    : "text-zinc-400 dark:text-zinc-600"
-                )}
-              />
-            </button>
-
-            <span
-              title={item.difficulty}
-              className={cn(
-                "w-2.5 h-2.5 rounded-full shrink-0",
-                DIFF_DOT[item.difficulty]
-              )}
-            />
+            {renderBookmarkStar(item, isBookmarked)}
 
             <button
               type="button"
-              onClick={() =>
-                setExpandedItemIds((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
-              }
+              onClick={() => toggleExpand(item.id)}
               aria-label="Expand solution"
               className="p-1.5 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
             >
@@ -287,127 +631,7 @@ export function SheetWorkspace({
           </div>
         </div>
 
-        {/* Inline Expanded Answer / Java Code / Whiteboard Panel (hynts.in style) */}
-        {isExpanded && (
-          <div className="px-4 pb-5 pt-2 bg-zinc-50/70 dark:bg-[#0D0D10] border-t border-zinc-200/70 dark:border-zinc-800/60 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-                <span>SOLUTION &amp; EXPLANATION</span>
-                <span
-                  className={cn(
-                    "px-2 py-0.5 rounded-full border normal-case",
-                    DIFF_COLOR[item.difficulty]
-                  )}
-                >
-                  {item.difficulty}
-                </span>
-                {item.time_complexity && (
-                  <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
-                    Time: {item.time_complexity}
-                  </span>
-                )}
-                {item.space_complexity && (
-                  <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
-                    Space: {item.space_complexity}
-                  </span>
-                )}
-              </div>
-
-              {item.article_url && (
-                <a
-                  href={item.article_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-xs text-[#6C47FF] hover:underline"
-                >
-                  <FileText className="w-3.5 h-3.5" />
-                  <span>Reference Article</span>
-                </a>
-              )}
-            </div>
-
-            {item.problem_statement && (
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">
-                {item.problem_statement}
-              </div>
-            )}
-
-            {item.answer_markdown && (
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 font-mono text-xs md:text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
-                {item.answer_markdown}
-              </div>
-            )}
-
-            {item.code_snippet && (
-              <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 text-zinc-100 overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-800 text-xs text-zinc-400">
-                  <span className="font-mono uppercase">
-                    {item.code_language || "java"}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => handleCopyCode(item.id, item.code_snippet)}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zinc-800 text-zinc-300 transition-colors cursor-pointer"
-                  >
-                    {copiedId === item.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-emerald-400" />
-                        <span className="text-emerald-400">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>Copy Code</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-                <pre className="p-4 overflow-x-auto font-mono text-xs md:text-sm leading-relaxed">
-                  <code>{item.code_snippet}</code>
-                </pre>
-              </div>
-            )}
-
-            {item.whiteboard_image_url && (
-              <div>
-                <button
-                  type="button"
-                  onClick={() => setLightboxUrl(item.whiteboard_image_url)}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs font-medium hover:border-[#6C47FF] transition-colors cursor-pointer"
-                >
-                  <ImageIcon className="w-4 h-4 text-[#6C47FF]" />
-                  <span>View Baraa Whiteboard Diagram</span>
-                </button>
-              </div>
-            )}
-
-            {/* Personal Revision Note */}
-            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800/70">
-              <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
-                My Revision Note
-              </label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <textarea
-                  rows={2}
-                  value={noteValue}
-                  onChange={(e) =>
-                    setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
-                  }
-                  placeholder="Write a quick reminder or edge case for revision..."
-                  className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-xs focus:outline-none focus:border-[#6C47FF]"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleSaveNote(item.id)}
-                  disabled={savingNoteId === item.id}
-                  className="px-4 py-2 rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-semibold hover:opacity-90 transition-opacity self-start cursor-pointer"
-                >
-                  {savingNoteId === item.id ? "Saving..." : "Save Note"}
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        {isExpanded && renderSolutionDrawer(item)}
       </div>
     );
   };
@@ -415,9 +639,152 @@ export function SheetWorkspace({
   const rootSections = sections.filter((s) => !s.parent_section_id);
   const unsectionedItems = filteredItems.filter((i) => !i.section_id);
 
+  const donutCard = (
+    <div className="w-fit min-w-[235px] rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] px-5 py-4 flex items-center gap-4 shadow-xs">
+      <div className="relative w-14 h-14 shrink-0 flex items-center justify-center">
+        <svg className="w-14 h-14 -rotate-90" viewBox="0 0 60 60">
+          <circle
+            cx="30"
+            cy="30"
+            r={radius}
+            strokeWidth="5.5"
+            fill="none"
+            className="stroke-zinc-200 dark:stroke-zinc-800"
+          />
+          <circle
+            cx="30"
+            cy="30"
+            r={radius}
+            strokeWidth="5.5"
+            fill="none"
+            strokeLinecap="round"
+            strokeDasharray={circumference}
+            strokeDashoffset={strokeOffset}
+            className="stroke-[#FF6000] transition-all duration-300"
+          />
+        </svg>
+        <span className="absolute text-xs font-bold">{counts.pct}%</span>
+      </div>
+      <div>
+        <p className="text-sm font-semibold">Overall Progress</p>
+        <p className="text-xs text-zinc-500 mt-0.5">
+          {counts.completed}/{counts.total}
+        </p>
+      </div>
+    </div>
+  );
+
+  const standardFilterPills = (
+    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-1.5">
+      {(
+        [
+          ["All", counts.total],
+          ["Easy", counts.easy],
+          ["Medium", counts.medium],
+          ["Hard", counts.hard],
+          ["Bookmarked", counts.bookmarked],
+        ] as const
+      ).map(([label, cnt]) => {
+        const active = filter === label;
+        return (
+          <button
+            key={label}
+            type="button"
+            onClick={() => setFilter(label)}
+            className={cn(
+              "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer",
+              active
+                ? "border border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 text-black dark:text-white font-semibold"
+                : "text-zinc-500 hover:text-black dark:hover:text-white"
+            )}
+          >
+            <span>{label}</span>
+            <span className="px-1.5 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-800 text-[10px]">
+              {cnt}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  const packageFilterPills = (
+    <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] p-1.5">
+      <button
+        type="button"
+        onClick={() => {
+          setFilter("All");
+          setPackageFilter("All");
+        }}
+        className={cn(
+          "px-4 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer",
+          filter === "All" && packageFilter === "All"
+            ? "border border-black dark:border-white bg-zinc-100 dark:bg-zinc-900 text-black dark:text-white font-semibold"
+            : "text-zinc-500 hover:text-black dark:hover:text-white"
+        )}
+      >
+        All
+      </button>
+
+      <select
+        aria-label="Filter by Difficulty"
+        value={filter === "Bookmarked" ? "All" : filter}
+        onChange={(e) => setFilter(e.target.value as typeof filter)}
+        className="px-3 py-1.5 rounded-full bg-transparent text-xs font-medium text-zinc-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
+      >
+        <option value="All" className="bg-white dark:bg-zinc-950">
+          Difficulty
+        </option>
+        <option value="Easy" className="bg-white dark:bg-zinc-950">
+          Easy
+        </option>
+        <option value="Medium" className="bg-white dark:bg-zinc-950">
+          Medium
+        </option>
+        <option value="Hard" className="bg-white dark:bg-zinc-950">
+          Hard
+        </option>
+      </select>
+
+      <select
+        aria-label="Filter by Package Tier"
+        value={packageFilter}
+        onChange={(e) => setPackageFilter(e.target.value)}
+        className="px-3 py-1.5 rounded-full bg-transparent text-xs font-medium text-zinc-700 dark:text-zinc-300 focus:outline-none cursor-pointer"
+      >
+        <option value="All" className="bg-white dark:bg-zinc-950">
+          Package
+        </option>
+        {packageOptions.map((tier) => (
+          <option key={tier} value={tier} className="bg-white dark:bg-zinc-950">
+            {tier}
+          </option>
+        ))}
+      </select>
+
+      <span className="h-4 w-px bg-zinc-200 dark:bg-zinc-800" />
+
+      <button
+        type="button"
+        onClick={() =>
+          setFilter((prev) => (prev === "Bookmarked" ? "All" : "Bookmarked"))
+        }
+        className={cn(
+          "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer",
+          filter === "Bookmarked"
+            ? "border border-amber-500/60 bg-amber-500/10 text-amber-500 font-semibold"
+            : "text-zinc-500 hover:text-black dark:hover:text-white"
+        )}
+      >
+        <Star className="w-3.5 h-3.5" />
+        <span>Bookmarked</span>
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-6">
-      {/* Header */}
+      {/* Header matching Hynts proportions */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl md:text-4xl font-bold tracking-tight">
@@ -434,13 +801,13 @@ export function SheetWorkspace({
         </div>
 
         {collection.description && (
-          <div className="text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl leading-relaxed">
+          <div className="text-sm text-zinc-600 dark:text-zinc-400 max-w-4xl leading-relaxed">
             <p className={cn(!readMore && "line-clamp-2")}>{collection.description}</p>
-            {collection.description.length > 140 && (
+            {collection.description.length > 110 && (
               <button
                 type="button"
                 onClick={() => setReadMore((r) => !r)}
-                className="text-xs text-[#6C47FF] font-semibold mt-1 cursor-pointer"
+                className="text-xs text-blue-500 dark:text-blue-400 font-medium mt-1.5 cursor-pointer"
               >
                 {readMore ? "Show Less" : "Read More"}
               </button>
@@ -448,115 +815,94 @@ export function SheetWorkspace({
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-3 text-xs">
-          <span className="text-zinc-500">
-            Total Questions:{" "}
-            <strong className="text-black dark:text-white">{counts.total}</strong>
-          </span>
-          <span className="text-zinc-500">Difficulty Levels:</span>
-          <span className="px-2.5 py-0.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 text-emerald-500 font-medium">
-            Easy
-          </span>
-          <span className="px-2.5 py-0.5 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-500 font-medium">
-            Medium
-          </span>
-          <span className="px-2.5 py-0.5 rounded-full border border-red-500/30 bg-red-500/10 text-red-500 font-medium">
-            Hard
-          </span>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-zinc-500 dark:text-zinc-400">
+          {isPackageSheet ? (
+            <>
+              <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                {counts.total} Problems
+              </span>
+              <span>·</span>
+              <span>
+                {packageOptions.length || 4} Package Tiers (3 LPA - 20+ LPA)
+              </span>
+            </>
+          ) : (
+            <>
+              <span>By {collection.badge_text || "CodeWithSpecter"}</span>
+              <span>·</span>
+              <span>{counts.total} Problems</span>
+            </>
+          )}
         </div>
       </div>
 
-      {/* Circular Donut Progress Card (exact hynts.in match) */}
-      <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-zinc-950 p-5 flex items-center gap-5 shadow-xs">
-        <div className="relative w-16 h-16 shrink-0 flex items-center justify-center">
-          <svg className="w-16 h-16 -rotate-90" viewBox="0 0 64 64">
-            <circle
-              cx="32"
-              cy="32"
-              r={radius}
-              strokeWidth="6"
-              fill="none"
-              className="stroke-zinc-200 dark:stroke-zinc-800"
+      {/* Compact Donut + Right Filter Bar */}
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        {donutCard}
+
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3 flex-wrap">
+          {isPackageSheet ? packageFilterPills : standardFilterPills}
+
+          <div className="relative w-full sm:w-56">
+            <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={isSqlSheet ? "Search SQL queries..." : "Search problems..."}
+              className="w-full pl-9 pr-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111113] text-xs focus:outline-none focus:border-[#6C47FF]"
             />
-            <circle
-              cx="32"
-              cy="32"
-              r={radius}
-              strokeWidth="6"
-              fill="none"
-              strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeOffset}
-              className="stroke-[#FF6000] transition-all duration-300"
-            />
-          </svg>
-          <span className="absolute text-xs font-bold">{counts.pct}%</span>
-        </div>
-        <div>
-          <p className="text-sm font-semibold">Overall Progress</p>
-          <p className="text-xs text-zinc-500 mt-0.5">
-            {counts.completed}/{counts.total} completed
-          </p>
+          </div>
         </div>
       </div>
 
-      {/* Filter Pills + Search */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div className="inline-flex flex-wrap items-center gap-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-1.5">
-          {(
-            [
-              ["All", counts.total],
-              ["Easy", counts.easy],
-              ["Medium", counts.medium],
-              ["Hard", counts.hard],
-              ["Bookmarked", counts.bookmarked],
-            ] as const
-          ).map(([label, cnt]) => {
-            const active = filter === label;
-            return (
-              <button
-                key={label}
-                type="button"
-                onClick={() => setFilter(label)}
-                className={cn(
-                  "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium transition-all cursor-pointer",
-                  active
-                    ? "border border-black dark:border-white bg-zinc-100 dark:bg-zinc-800 text-black dark:text-white font-semibold"
-                    : "text-zinc-500 hover:text-black dark:hover:text-white"
-                )}
-              >
-                <span>{label}</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-zinc-200/80 dark:bg-zinc-900 text-[10px]">
-                  {cnt}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="relative w-full md:w-72">
-          <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-          <input
-            type="text"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search problems or tags..."
-            className="w-full pl-9 pr-4 py-2 rounded-full border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-xs focus:outline-none focus:border-[#6C47FF]"
-          />
-        </div>
-      </div>
-
-      {/* Content List / Accordions */}
-      {items.length === 0 ? (
+      {/* Sheet Body per Selected Mode */}
+      {items.length === 0 && sections.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-zinc-300 dark:border-zinc-800 p-10 text-center space-y-2">
           <p className="text-sm font-semibold">No items published in this sheet yet</p>
           <p className="text-xs text-zinc-500">
-            Problems, code implementations, and video links uploaded from the Admin CMS
-            appear here immediately.
+            Problems, code implementations, and video links uploaded from Admin CMS appear
+            here immediately.
           </p>
         </div>
+      ) : isPackageSheet ? (
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#0E0E11] overflow-hidden">
+          <div className="hidden md:grid grid-cols-[52px_minmax(220px,1fr)_116px_104px_124px_96px_84px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
+            <span className="text-center">STATUS</span>
+            <span>PROBLEM</span>
+            <span className="text-center">TOPIC</span>
+            <span className="text-center">PRACTICE</span>
+            <span className="text-center">PACKAGE</span>
+            <span className="text-center">DIFFICULTY</span>
+            <span className="text-center">SAVE</span>
+          </div>
+          {filteredItems.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-500">
+              No matching problems for the selected filter.
+            </div>
+          ) : (
+            filteredItems.map((item, idx) => renderPackageRow(item, idx + 1))
+          )}
+        </div>
+      ) : isSqlSheet ? (
+        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#0E0E11] overflow-hidden">
+          <div className="hidden sm:grid grid-cols-[52px_1fr_92px_96px_44px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
+            <span className="text-center">STATUS</span>
+            <span>PROBLEM</span>
+            <span className="text-center">REVISION</span>
+            <span className="text-center">LEVEL</span>
+            <span />
+          </div>
+          {filteredItems.length === 0 ? (
+            <div className="p-8 text-center text-xs text-zinc-500">
+              No matching SQL queries for the selected filter.
+            </div>
+          ) : (
+            filteredItems.map((item, idx) => renderSqlRow(item, idx + 1))
+          )}
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {rootSections.map((section) => {
             const childSections = sections.filter(
               (s) => s.parent_section_id === section.id
@@ -578,7 +924,7 @@ export function SheetWorkspace({
             return (
               <div
                 key={section.id}
-                className="rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-zinc-950 overflow-hidden"
+                className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] overflow-hidden"
               >
                 <button
                   type="button"
@@ -588,30 +934,23 @@ export function SheetWorkspace({
                       [section.id]: !prev[section.id],
                     }))
                   }
-                  className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/30 transition-colors cursor-pointer"
+                  className="w-full px-5 py-4 flex items-center justify-between gap-4 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors cursor-pointer"
                 >
                   <div className="text-left min-w-0">
                     <h2 className="text-sm md:text-base font-bold truncate">
                       {section.title}
                     </h2>
-                    {section.description && (
-                      <p className="text-xs text-zinc-500 mt-0.5 truncate">
-                        {section.description}
-                      </p>
-                    )}
                   </div>
 
                   <div className="flex items-center gap-4 shrink-0">
-                    <div className="hidden sm:flex items-center gap-2">
-                      <div className="w-24 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
-                        <div
-                          className="h-full bg-[#FF6000] transition-all"
-                          style={{ width: `${secPct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs text-zinc-500 font-mono">
-                        {doneCount}/{sectionAllItems.length}
-                      </span>
+                    <span className="text-xs text-zinc-500 font-mono">
+                      {doneCount}/{sectionAllItems.length}
+                    </span>
+                    <div className="hidden sm:block w-24 md:w-32 h-1.5 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden">
+                      <div
+                        className="h-full bg-[#FF6000] transition-all"
+                        style={{ width: `${secPct}%` }}
+                      />
                     </div>
                     {isOpen ? (
                       <ChevronUp className="w-4 h-4 text-zinc-400" />
@@ -622,26 +961,55 @@ export function SheetWorkspace({
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-zinc-200 dark:border-zinc-800/80">
-                    {directItems.map((item, idx) => renderItemRow(item, idx + 1))}
+                  <div>
+                    {directItems.map((item) => renderAccordionItemRow(item))}
 
                     {childSections.map((sub) => {
                       const subItems = filteredItems.filter(
                         (i) => i.section_id === sub.id
                       );
-                      if (subItems.length === 0) return null;
+                      const subDone = subItems.filter(
+                        (i) => progress[i.id]?.is_completed
+                      ).length;
+                      const subOpen = Boolean(openSections[sub.id]);
+
                       return (
                         <div
                           key={sub.id}
                           className="border-t border-zinc-200 dark:border-zinc-800/80"
                         >
-                          <div className="px-4 py-2.5 bg-zinc-100/70 dark:bg-zinc-900/50 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
-                            {sub.title}
-                          </div>
-                          {subItems.map((item, idx) => renderItemRow(item, idx + 1))}
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setOpenSections((prev) => ({
+                                ...prev,
+                                [sub.id]: !prev[sub.id],
+                              }))
+                            }
+                            className="w-full px-5 py-3 bg-zinc-100/70 dark:bg-[#16161B] flex items-center justify-between gap-3 text-xs md:text-sm font-semibold text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                          >
+                            <span className="truncate">{sub.title}</span>
+                            <span className="flex items-center gap-3 text-xs text-zinc-500 font-mono shrink-0">
+                              <span>
+                                {subDone}/{subItems.length}
+                              </span>
+                              {subOpen ? (
+                                <ChevronUp className="w-3.5 h-3.5" />
+                              ) : (
+                                <ChevronDown className="w-3.5 h-3.5" />
+                              )}
+                            </span>
+                          </button>
+                          {subOpen && subItems.map((item) => renderAccordionItemRow(item))}
                         </div>
                       );
                     })}
+
+                    {directItems.length === 0 && childSections.length === 0 && (
+                      <div className="px-5 py-4 border-t border-zinc-200 dark:border-zinc-800/80 text-xs text-zinc-500">
+                        No problems added to this section yet — add via Admin CMS (`/admin`).
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -649,8 +1017,8 @@ export function SheetWorkspace({
           })}
 
           {unsectionedItems.length > 0 && (
-            <div className="rounded-2xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-zinc-950 overflow-hidden">
-              {unsectionedItems.map((item, idx) => renderItemRow(item, idx + 1))}
+            <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] overflow-hidden">
+              {unsectionedItems.map((item) => renderAccordionItemRow(item))}
             </div>
           )}
         </div>

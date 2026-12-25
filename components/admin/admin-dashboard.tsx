@@ -113,6 +113,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
   const [colCover, setColCover] = useState("");
 
   const [secColId, setSecColId] = useState(collections[0]?.id ?? "");
+  const [secParentId, setSecParentId] = useState("");
   const [secTitle, setSecTitle] = useState("");
 
   const [itemColId, setItemColId] = useState(collections[0]?.id ?? "");
@@ -120,6 +121,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
   const [itemTitle, setItemTitle] = useState("");
   const [itemEpisode, setItemEpisode] = useState("");
   const [itemDiff, setItemDiff] = useState<Difficulty>("Easy");
+  const [itemPackageTier, setItemPackageTier] = useState("");
   const [itemStatement, setItemStatement] = useState("");
   const [itemAnswer, setItemAnswer] = useState("");
   const [itemCode, setItemCode] = useState("");
@@ -127,6 +129,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
   const [itemTime, setItemTime] = useState("");
   const [itemSpace, setItemSpace] = useState("");
   const [itemPracticeUrl, setItemPracticeUrl] = useState("");
+  const [itemPracticePlatform, setItemPracticePlatform] = useState("");
   const [itemYoutubeUrl, setItemYoutubeUrl] = useState("");
   const [itemWhiteboardUrl, setItemWhiteboardUrl] = useState("");
   const [itemTags, setItemTags] = useState("");
@@ -135,6 +138,14 @@ export function AdminDashboard(props: AdminDashboardProps) {
   const availableSections = useMemo(
     () => sections.filter((s) => s.collection_id === itemColId),
     [sections, itemColId]
+  );
+
+  const parentSectionOptions = useMemo(
+    () =>
+      sections.filter(
+        (s) => s.collection_id === secColId && !s.parent_section_id
+      ),
+    [sections, secColId]
   );
 
   const [showType, setShowType] = useState<"feature" | "marquee" | "faq">("marquee");
@@ -238,8 +249,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
                     time_complexity: itemTime,
                     space_complexity: itemSpace,
                     practice_url: itemPracticeUrl || null,
+                    practice_platform: itemPracticePlatform.trim(),
                     youtube_url: itemYoutubeUrl || null,
                     whiteboard_image_url: itemWhiteboardUrl || null,
+                    package_tier: itemPackageTier.trim(),
                     tags: itemTags
                       .split(",")
                       .map((t) => t.trim())
@@ -367,7 +380,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs font-mono"
               />
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <input
                   type="url"
                   value={itemYoutubeUrl}
@@ -380,6 +393,30 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   value={itemPracticeUrl}
                   onChange={(e) => setItemPracticeUrl(e.target.value)}
                   placeholder="Practice URL (LeetCode/GFG)"
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={itemPracticePlatform}
+                  onChange={(e) => setItemPracticePlatform(e.target.value)}
+                  placeholder="Platform (LeetCode / GFG)"
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={itemPackageTier}
+                  onChange={(e) => setItemPackageTier(e.target.value)}
+                  placeholder="Package Tier (e.g., 3 - 5 LPA, 10 - 20 LPA)"
+                  className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
+                />
+                <input
+                  type="text"
+                  value={itemTags}
+                  onChange={(e) => setItemTags(e.target.value)}
+                  placeholder="Topic / Tags (e.g., Arrays, SQL, Strings)"
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 />
               </div>
@@ -408,14 +445,6 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   />
                 </label>
               </div>
-
-              <input
-                type="text"
-                value={itemTags}
-                onChange={(e) => setItemTags(e.target.value)}
-                placeholder="Comma-separated tags (e.g., arrays, java, sql)"
-                className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
-              />
 
               <button
                 type="submit"
@@ -464,7 +493,10 @@ export function AdminDashboard(props: AdminDashboardProps) {
                         time_complexity: String(r.time_complexity || ""),
                         space_complexity: String(r.space_complexity || ""),
                         practice_url: r.practice_url || null,
+                        practice_platform: String(r.practice_platform || ""),
                         youtube_url: r.youtube_url || null,
+                        package_tier: String(r.package_tier || ""),
+                        tags: Array.isArray(r.tags) ? r.tags : [],
                         sort_order: items.length + i + 1,
                         is_published: true,
                       }));
@@ -637,6 +669,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   const res = await mutateCms("collection_sections", "upsert", {
                     payload: {
                       collection_id: secColId,
+                      parent_section_id: secParentId || null,
                       title: secTitle.trim(),
                       sort_order: sections.length + 1,
                     },
@@ -644,6 +677,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   if (res?.data) {
                     setSections((prev) => [...prev, res.data]);
                     setSecTitle("");
+                    setSecParentId("");
                   }
                 }}
                 className="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-6 space-y-3"
@@ -651,13 +685,28 @@ export function AdminDashboard(props: AdminDashboardProps) {
                 <h2 className="text-base font-bold">Add Accordion Section</h2>
                 <select
                   value={secColId}
-                  onChange={(e) => setSecColId(e.target.value)}
+                  onChange={(e) => {
+                    setSecColId(e.target.value);
+                    setSecParentId("");
+                  }}
                   className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 >
                   <option value="">Select Sheet...</option>
                   {collections.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.title}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={secParentId}
+                  onChange={(e) => setSecParentId(e.target.value)}
+                  className="w-full rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
+                >
+                  <option value="">Top-Level Section (Optional Parent)</option>
+                  {parentSectionOptions.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      Inside: {s.title}
                     </option>
                   ))}
                 </select>

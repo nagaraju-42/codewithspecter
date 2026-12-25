@@ -303,12 +303,12 @@ export function WorkspaceShell({
             >
               <span
                 className={cn(
-                  "w-5 h-5 rounded-full bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 flex items-center justify-center shadow transition-transform duration-200",
+                  "w-5 h-5 rounded-full bg-white text-zinc-900 border border-zinc-300 dark:border-zinc-600 flex items-center justify-center shadow transition-transform duration-200",
                   theme === "dark" ? "translate-x-7" : "translate-x-0"
                 )}
               >
                 {theme === "dark" ? (
-                  <Moon className="w-3 h-3 text-zinc-200" />
+                  <Moon className="w-3 h-3 text-zinc-900" />
                 ) : (
                   <Sun className="w-3 h-3 text-zinc-700" />
                 )}
