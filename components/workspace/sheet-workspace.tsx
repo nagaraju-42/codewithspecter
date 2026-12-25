@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Link from "next/link";
 import {
   Check,
   Star,
@@ -13,6 +14,7 @@ import {
   Image as ImageIcon,
   X,
   Code2,
+  Terminal,
 } from "lucide-react";
 import { YouTubeIcon } from "@/components/brand/youtube-icon";
 import type {
@@ -246,17 +248,27 @@ export function SheetWorkspace({
             )}
           </div>
 
-          {item.article_url && (
-            <a
-              href={item.article_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 text-xs text-[#6C47FF] hover:underline"
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href={`/preparation/compiler?item=${item.id}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF6000] hover:bg-[#e55600] text-white text-xs font-semibold transition-colors shadow-sm"
             >
-              <FileText className="w-3.5 h-3.5" />
-              <span>Reference Article</span>
-            </a>
-          )}
+              <Terminal className="w-3.5 h-3.5" />
+              <span>{isSqlSheet ? "Run in SQL Compiler" : "Solve in Compiler"}</span>
+            </Link>
+
+            {item.article_url && (
+              <a
+                href={item.article_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs text-[#6C47FF] hover:underline"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Reference Article</span>
+              </a>
+            )}
+          </div>
         </div>
 
         {item.problem_statement && (
@@ -406,7 +418,15 @@ export function SheetWorkspace({
               </span>
             </div>
 
-            <div className="flex items-center justify-center gap-2">
+            <div className="flex items-center justify-center gap-1.5">
+              <Link
+                href={`/preparation/compiler?item=${item.id}`}
+                title="Solve in Online Compiler"
+                className="w-7 h-7 rounded-full border border-[#FF6000]/40 bg-[#FF6000]/10 flex items-center justify-center text-[#FF6000] hover:bg-[#FF6000] hover:text-white transition-colors"
+              >
+                <Terminal className="w-3.5 h-3.5" />
+              </Link>
+
               {item.practice_url ? (
                 <a
                   href={item.practice_url}
@@ -493,7 +513,7 @@ export function SheetWorkspace({
         key={item.id}
         className="border-b last:border-b-0 border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="grid grid-cols-[36px_1fr_34px_34px] sm:grid-cols-[52px_1fr_92px_96px_44px] items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
+        <div className="grid grid-cols-[36px_1fr_32px_68px] sm:grid-cols-[52px_1fr_92px_96px_104px] items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
           <div className="flex items-center justify-center">
             {renderStatusCheckbox(item, isCompleted)}
           </div>
@@ -531,7 +551,15 @@ export function SheetWorkspace({
             </span>
           </div>
 
-          <div className="flex justify-end items-center">
+          <div className="flex justify-end items-center gap-1.5">
+            <Link
+              href={`/preparation/compiler?item=${item.id}`}
+              title="Run in SQL Compiler"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-[#FF6000]/35 bg-[#FF6000]/10 text-[#FF6000] hover:bg-[#FF6000] hover:text-white text-[11px] font-semibold transition-colors"
+            >
+              <Terminal className="w-3 h-3" />
+              <span className="hidden sm:inline">Run</span>
+            </Link>
             <button
               type="button"
               onClick={() => toggleExpand(item.id)}
@@ -589,7 +617,16 @@ export function SheetWorkspace({
             </button>
           </div>
 
-          <div className="flex items-center gap-3.5 shrink-0 ml-8 sm:ml-0">
+          <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0 ml-8 sm:ml-0">
+            <Link
+              href={`/preparation/compiler?item=${item.id}`}
+              title="Solve in Online Compiler"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#FF6000]/35 bg-[#FF6000]/10 text-[#FF6000] hover:bg-[#FF6000] hover:text-white text-[11px] font-semibold transition-colors"
+            >
+              <Terminal className="w-3 h-3" />
+              <span className="hidden sm:inline">Solve</span>
+            </Link>
+
             {item.practice_url && (
               <a
                 href={item.practice_url}
@@ -892,12 +929,12 @@ export function SheetWorkspace({
         </div>
       ) : isSqlSheet ? (
         <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#0E0E11] overflow-hidden">
-          <div className="hidden sm:grid grid-cols-[52px_1fr_92px_96px_44px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
+          <div className="hidden sm:grid grid-cols-[52px_1fr_92px_96px_104px] items-center gap-3 px-4 py-3 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80">
             <span className="text-center">STATUS</span>
             <span>PROBLEM</span>
             <span className="text-center">REVISION</span>
             <span className="text-center">LEVEL</span>
-            <span />
+            <span className="text-right pr-1">COMPILER</span>
           </div>
           {filteredItems.length === 0 ? (
             <div className="p-8 text-center text-xs text-zinc-500">

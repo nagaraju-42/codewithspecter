@@ -8,6 +8,7 @@ import {
   Fingerprint,
   BadgeDollarSign,
   Database,
+  Terminal,
   PanelLeft,
   ChevronRight,
   ChevronDown,
@@ -71,6 +72,7 @@ export function WorkspaceShell({
         icon: BadgeDollarSign,
       },
       { label: "SQL Sheet", href: "/preparation/sql-sheet", icon: Database },
+      { label: "Online Compiler", href: "/preparation/compiler", icon: Terminal },
     ],
     [dsaSheetsNav]
   );
@@ -78,11 +80,13 @@ export function WorkspaceShell({
   const breadcrumbs = useMemo(() => {
     const parts = pathname.split("/").filter(Boolean);
     const pretty = (seg: string) =>
-      seg
-        .replace(/-/g, " ")
-        .replace(/\b\w/g, (c) => c.toUpperCase())
-        .replace(/\bDsa\b/g, "DSA")
-        .replace(/\bSql\b/g, "SQL");
+      seg === "compiler"
+        ? "Online Compiler"
+        : seg
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+            .replace(/\bDsa\b/g, "DSA")
+            .replace(/\bSql\b/g, "SQL");
 
     return parts.map((p, idx) => ({
       label: pretty(p),
@@ -384,7 +388,14 @@ export function WorkspaceShell({
           </div>
         </header>
 
-        <main className="flex-1 w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-5 md:py-7 mx-auto">
+        <main
+          className={cn(
+            "flex-1 w-full mx-auto",
+            pathname.startsWith("/preparation/compiler")
+              ? "max-w-[1600px] px-3 sm:px-5 py-3 md:py-4"
+              : "max-w-[1440px] px-4 sm:px-6 lg:px-10 py-5 md:py-7"
+          )}
+        >
           {children}
         </main>
       </div>

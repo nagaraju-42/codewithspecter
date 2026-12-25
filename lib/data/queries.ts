@@ -154,6 +154,93 @@ export async function getCollectionDetail(slug: string): Promise<{
   }
 }
 
+export interface CompilerProblemSummary {
+  id: string;
+  collection_id: string;
+  section_id: string | null;
+  title: string;
+  episode_label: string;
+  difficulty: WorkspaceItem["difficulty"];
+  code_language: string;
+  package_tier: string;
+  tags: string[];
+  sort_order: number;
+}
+
+export async function getCompilerCatalog(): Promise<{
+  collections: Collection[];
+  items: CompilerProblemSummary[];
+}> {
+  const supabase = await createClient();
+  if (!supabase) return { collections: [], items: [] };
+
+  try {
+    const { data: cols } = await supabase
+      .from("collections")
+      .select("*")
+      .in("kind", ["dsa_sheet", "dsa_pattern", "package_dsa", "sql_sheet"])
+      .eq("is_published", true)
+      .order("sort_order", { ascending: true });
+
+    const collections = (cols ?? []) as Collection[];
+    if (collections.length === 0) return { collections: [], items: [] };
+
+    const colIds = collections.map((c) => c.id);
+    const items: CompilerProblemSummary[] = [];
+
+    for (let from = 0; ; from += 1000) {
+      const { data: batch } = await supabase
+        .from("items")
+        .select(
+          "id, collection_id, section_id, title, episode_label, difficulty, code_language, package_tier, tags, sort_order"
+        )
+        .in("collection_id", colIds)
+        .eq("is_published", true)
+        .order("sort_order", { ascending: true })
+        .range(from, from + 999);
+
+      const rows = (batch ?? []) as CompilerProblemSummary[];
+      items.push(...rows);
+      if (rows.length < 1000) break;
+    }
+
+    return { collections, items };
+  } catch {
+    return { collections: [], items: [] };
+  }
+}
+
+export async function getWorkspaceItemById(itemId: string): Promise<{
+  item: WorkspaceItem | null;
+  collection: Collection | null;
+}> {
+  const supabase = await createClient();
+  if (!supabase || !itemId) return { item: null, collection: null };
+
+  try {
+    const { data: item } = await supabase
+      .from("items")
+      .select("*")
+      .eq("id", itemId)
+      .maybeSingle();
+
+    if (!item) return { item: null, collection: null };
+
+    const { data: collection } = await supabase
+      .from("collections")
+      .select("*")
+      .eq("id", item.collection_id)
+      .maybeSingle();
+
+    return {
+      item: item as WorkspaceItem,
+      collection: (collection as Collection | null) ?? null,
+    };
+  } catch {
+    return { item: null, collection: null };
+  }
+}
+
 export async function getUserProgressMap(
   userId: string
 ): Promise<Record<string, UserItemProgress>> {
