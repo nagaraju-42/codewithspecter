@@ -90,7 +90,7 @@ function FeatureMiniPreview({ meta }: { meta: string }) {
         <span className="text-[11px] text-emerald-500 font-semibold">Track</span>
       </div>
       <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
-        <span className="font-medium">SQL & System Design Sheets</span>
+        <span className="font-medium">Package Wise &amp; SQL Sheets</span>
         <span className="text-[11px] text-zinc-500">Filter</span>
       </div>
     </div>

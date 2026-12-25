@@ -145,7 +145,7 @@ export function SignInCard({
         </button>
 
         <p className="mt-5 text-[11px] text-zinc-500">
-          Your progress, bookmarks, and study plans sync automatically with your account.
+          Your progress, bookmarks, and solved sheets sync automatically with your account.
         </p>
       </div>
 

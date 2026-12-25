@@ -215,7 +215,7 @@ export function WorkspaceShell({
             )}
           >
             <ShieldCheck className="w-4 h-4 shrink-0" />
-            {(isMobile || !collapsed) && <span>Admin Dashboard</span>}
+            {(isMobile || !collapsed) && <span>Admin CMS</span>}
           </Link>
         </div>
       )}
