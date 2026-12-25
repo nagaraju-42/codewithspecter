@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Moon, Sun, AlertCircle, Loader2 } from "lucide-react";
+import { ArrowLeft, Moon, Sun, AlertCircle, Loader2, Mail, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useTheme } from "@/components/providers/theme-provider";
 import { SpecterLogo } from "@/components/brand/specter-logo";
@@ -20,13 +20,25 @@ export function SignInCard({
 }: SignInCardProps) {
   const { theme, toggleTheme } = useTheme();
   const [loading, setLoading] = useState(false);
+  const [emailLoading, setEmailLoading] = useState(false);
+  const [email, setEmail] = useState("");
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(
     errorCode
       ? errorCode === "oauth_failed"
         ? "Google sign-in could not be completed. Check your Google OAuth provider settings in Supabase."
-        : "Sign-in could not be completed. Please try again."
+        : errorCode === "otp_failed"
+          ? "The email sign-in link has expired or was already used. Request a fresh link or code below."
+          : "Sign-in could not be completed. Please try again."
       : null
   );
+
+  const safeNext =
+    callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/preparation";
 
   const handleGoogleSignIn = async () => {
     if (!supabaseConfigured) {
@@ -39,17 +51,17 @@ export function SignInCard({
     try {
       setLoading(true);
       setErrorMsg(null);
+      setStatusMsg(null);
       const supabase = createClient();
       const origin = window.location.origin;
-      const safeNext =
-        callbackUrl && callbackUrl.startsWith("/") && !callbackUrl.startsWith("//")
-          ? callbackUrl
-          : "/preparation";
 
       const { error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
           redirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+          queryParams: {
+            prompt: "select_account",
+          },
         },
       });
       if (error) {
@@ -59,6 +71,74 @@ export function SignInCard({
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : "Unexpected sign-in error");
       setLoading(false);
+    }
+  };
+
+  const handleSendEmailOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = email.trim();
+    if (!cleaned) return;
+    if (!supabaseConfigured) {
+      setErrorMsg("Supabase environment keys are missing or incomplete.");
+      return;
+    }
+
+    try {
+      setEmailLoading(true);
+      setErrorMsg(null);
+      setStatusMsg(null);
+      const supabase = createClient();
+      const origin = window.location.origin;
+
+      const { error } = await supabase.auth.signInWithOtp({
+        email: cleaned,
+        options: {
+          shouldCreateUser: true,
+          emailRedirectTo: `${origin}/auth/callback?next=${encodeURIComponent(safeNext)}`,
+        },
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+      } else {
+        setOtpSent(true);
+        setStatusMsg(
+          `Sign-in link & code sent to ${cleaned}. Check your inbox and click the link or enter the code below.`
+        );
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Could not send email sign-in link");
+    } finally {
+      setEmailLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedEmail = email.trim();
+    const cleanedCode = otpCode.trim();
+    if (!cleanedEmail || !cleanedCode) return;
+
+    try {
+      setEmailLoading(true);
+      setErrorMsg(null);
+      const supabase = createClient();
+      const { error } = await supabase.auth.verifyOtp({
+        email: cleanedEmail,
+        token: cleanedCode,
+        type: "email",
+      });
+
+      if (error) {
+        setErrorMsg(error.message);
+        setEmailLoading(false);
+        return;
+      }
+
+      window.location.assign(safeNext);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Verification failed");
+      setEmailLoading(false);
     }
   };
 
@@ -92,8 +172,8 @@ export function SignInCard({
           Welcome Back
         </h1>
         <p className="mt-3 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-          Sign in with Google to open the CodeWithSpecter sheets, track solved Java
-          &amp; SQL problems, and save revision bookmarks.
+          Sign in to open CodeWithSpecter sheets, track solved Java &amp; SQL
+          problems, and save revision bookmarks.
         </p>
 
         {!supabaseConfigured && (
@@ -103,6 +183,13 @@ export function SignInCard({
               Supabase environment not fully active yet. Configure Google OAuth inside
               your Supabase project and verify <code>.env.local</code>.
             </span>
+          </div>
+        )}
+
+        {statusMsg && (
+          <div className="mt-5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 text-left text-xs text-emerald-600 dark:text-emerald-300 flex items-start gap-2.5">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+            <span>{statusMsg}</span>
           </div>
         )}
 
@@ -116,7 +203,7 @@ export function SignInCard({
         <button
           type="button"
           onClick={handleGoogleSignIn}
-          disabled={loading}
+          disabled={loading || emailLoading}
           className="mt-7 w-full inline-flex items-center justify-center gap-3 rounded-full px-6 py-3.5 font-semibold text-sm bg-black text-white dark:bg-white dark:text-black border border-black dark:border-white shadow-md hover:scale-[1.01] transition-transform disabled:opacity-60 cursor-pointer"
         >
           {loading ? (
@@ -143,6 +230,91 @@ export function SignInCard({
           )}
           <span>{loading ? "Redirecting to Google..." : "Continue with Google"}</span>
         </button>
+
+        {/* Divider */}
+        <div className="my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+          <span className="text-[11px] uppercase tracking-wider text-zinc-400">
+            or continue with email
+          </span>
+          <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
+        </div>
+
+        {/* Normal Gmail / Email Sign-In */}
+        {!otpSent ? (
+          <form onSubmit={handleSendEmailOtp} className="space-y-3 text-left">
+            <label htmlFor="signin-email" className="sr-only">
+              Email address
+            </label>
+            <div className="relative">
+              <Mail className="w-4 h-4 text-zinc-400 absolute left-4 top-1/2 -translate-y-1/2" />
+              <input
+                id="signin-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="Enter your Gmail address (e.g. you@gmail.com)"
+                className="w-full pl-11 pr-4 py-3 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-sm text-black dark:text-white placeholder:text-zinc-400 focus:outline-none focus:border-[#6C47FF]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={loading || emailLoading || !email.trim()}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold border border-zinc-200 dark:border-zinc-800 bg-zinc-100 dark:bg-zinc-900 hover:border-[#6C47FF] transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              {emailLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{emailLoading ? "Sending link..." : "Continue with Email"}</span>
+            </button>
+          </form>
+        ) : (
+          <form onSubmit={handleVerifyOtp} className="space-y-3 text-left">
+            <label htmlFor="signin-otp" className="sr-only">
+              Email verification code
+            </label>
+            <input
+              id="signin-otp"
+              type="text"
+              inputMode="numeric"
+              required
+              value={otpCode}
+              onChange={(e) => setOtpCode(e.target.value)}
+              placeholder="Enter verification code from email"
+              className="w-full px-4 py-3 rounded-full border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/70 text-sm text-center font-mono tracking-widest focus:outline-none focus:border-[#6C47FF]"
+            />
+            <button
+              type="submit"
+              disabled={emailLoading || !otpCode.trim()}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-semibold bg-[#FF6000] text-white hover:opacity-90 transition-opacity disabled:opacity-60 cursor-pointer"
+            >
+              {emailLoading && <Loader2 className="w-4 h-4 animate-spin" />}
+              <span>{emailLoading ? "Verifying..." : "Verify Code & Sign In"}</span>
+            </button>
+            <div className="flex items-center justify-between text-xs text-zinc-500 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setOtpSent(false);
+                  setOtpCode("");
+                  setStatusMsg(null);
+                  setErrorMsg(null);
+                }}
+                className="hover:text-black dark:hover:text-white cursor-pointer"
+              >
+                Use another email
+              </button>
+              <button
+                type="button"
+                onClick={(e) => handleSendEmailOtp(e as unknown as React.FormEvent)}
+                disabled={emailLoading}
+                className="text-[#6C47FF] hover:underline cursor-pointer"
+              >
+                Resend link
+              </button>
+            </div>
+          </form>
+        )}
 
         <p className="mt-5 text-[11px] text-zinc-500">
           Your progress, bookmarks, and solved sheets sync automatically with your account.
