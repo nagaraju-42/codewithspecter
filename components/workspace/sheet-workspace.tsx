@@ -1,7 +1,6 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import Link from "next/link";
 import {
   Check,
   Star,
@@ -13,8 +12,6 @@ import {
   Search,
   Image as ImageIcon,
   X,
-  Code2,
-  Terminal,
 } from "lucide-react";
 import { YouTubeIcon } from "@/components/brand/youtube-icon";
 import type {
@@ -57,6 +54,9 @@ export function SheetWorkspace({
 }: SheetWorkspaceProps) {
   const isPackageSheet = collection.kind === "package_dsa";
   const isSqlSheet = collection.kind === "sql_sheet";
+  const isYoutubeSeries =
+    collection.kind === "youtube_series" ||
+    collection.sub_category === "youtube_series";
 
   const [progress, setProgress] =
     useState<Record<string, UserItemProgress>>(initialProgress);
@@ -227,7 +227,13 @@ export function SheetWorkspace({
       <div className="px-4 md:px-6 pb-5 pt-3 bg-zinc-50/80 dark:bg-[#0D0D10] border-t border-zinc-200/70 dark:border-zinc-800/60 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-zinc-500">
-            <span>{isSqlSheet ? "ANSWER & SQL QUERY" : "SOLUTION & EXPLANATION"}</span>
+            <span>
+              {isSqlSheet
+                ? "ANSWER & SQL QUERY"
+                : isYoutubeSeries
+                  ? "MODULE NOTES & PRACTICE"
+                  : "PROBLEM DETAILS & REVISION NOTE"}
+            </span>
             <span
               className={cn(
                 "px-2 py-0.5 rounded-full border normal-case",
@@ -236,30 +242,9 @@ export function SheetWorkspace({
             >
               {item.difficulty}
             </span>
-            {item.time_complexity && (
-              <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
-                Time: {item.time_complexity}
-              </span>
-            )}
-            {item.space_complexity && (
-              <span className="px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 font-mono normal-case">
-                Space: {item.space_complexity}
-              </span>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {(collection.sub_category === "youtube_series" ||
-              collection.kind === "youtube_series") && (
-              <Link
-                href={`/preparation/compiler?item=${item.id}`}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FF6000] hover:bg-[#e55600] text-white text-xs font-semibold transition-colors shadow-sm"
-              >
-                <Terminal className="w-3.5 h-3.5" />
-                <span>Solve in Compiler</span>
-              </Link>
-            )}
-
             {item.article_url && (
               <a
                 href={item.article_url}
@@ -274,22 +259,22 @@ export function SheetWorkspace({
           </div>
         </div>
 
-        {item.problem_statement && (
+        {(isSqlSheet || isYoutubeSeries) && item.problem_statement && (
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap leading-relaxed">
             {item.problem_statement}
           </div>
         )}
 
-        {item.answer_markdown && (
+        {(isSqlSheet || isYoutubeSeries) && item.answer_markdown && (
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 p-4 text-xs md:text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
             {item.answer_markdown}
           </div>
         )}
 
-        {item.code_snippet && (
+        {isSqlSheet && item.code_snippet && (
           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 text-zinc-100 overflow-hidden">
             <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-800 text-xs text-zinc-400">
-              <span className="font-mono uppercase">{item.code_language || "java"}</span>
+              <span className="font-mono uppercase">{item.code_language || "sql"}</span>
               <button
                 type="button"
                 onClick={() => handleCopyCode(item.id, item.code_snippet)}
@@ -303,7 +288,7 @@ export function SheetWorkspace({
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy Code</span>
+                    <span>Copy Query</span>
                   </>
                 )}
               </button>
@@ -433,14 +418,9 @@ export function SheetWorkspace({
                   <ExternalLink className="w-3.5 h-3.5" />
                 </a>
               ) : (
-                <button
-                  type="button"
-                  onClick={() => toggleExpand(item.id)}
-                  title="View Inline Code"
-                  className="w-7 h-7 rounded-full border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center text-[#6C47FF] hover:border-[#6C47FF] transition-colors cursor-pointer"
-                >
-                  <Code2 className="w-3.5 h-3.5" />
-                </button>
+                !item.youtube_url && (
+                  <span className="text-xs text-zinc-400">—</span>
+                )
               )}
 
               {item.youtube_url && (
@@ -605,18 +585,6 @@ export function SheetWorkspace({
           </div>
 
           <div className="flex items-center gap-3.5 shrink-0 ml-8 sm:ml-0">
-            {(collection.sub_category === "youtube_series" ||
-              collection.kind === "youtube_series") && (
-              <Link
-                href={`/preparation/compiler?item=${item.id}`}
-                title="Open in YouTube Series Compiler"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#FF6000]/35 bg-[#FF6000]/10 text-[#FF6000] hover:bg-[#FF6000] hover:text-white text-[11px] font-semibold transition-colors"
-              >
-                <Terminal className="w-3 h-3" />
-                <span className="hidden sm:inline">Practice</span>
-              </Link>
-            )}
-
             {item.practice_url && (
               <a
                 href={item.practice_url}

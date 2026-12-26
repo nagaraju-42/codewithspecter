@@ -7,7 +7,6 @@ import {
   ChevronDown,
   Zap,
   FileCode2,
-  Terminal,
   Sparkles,
 } from "lucide-react";
 import type { HomeShowcaseItem, SiteSettings } from "@/types/database";
@@ -23,16 +22,15 @@ interface HomeLandingProps {
 function FeatureMiniPreview({ meta }: { meta: string }) {
   if (meta === "code-vault") {
     return (
-      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 font-mono text-xs overflow-hidden">
-        <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2.5 mb-3">
-          <span className="text-zinc-500">Ep 01 · BinarySearch.java</span>
-          <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-500 text-[10px] font-sans font-semibold">
-            Easy
-          </span>
+      <div className="mt-8 rounded-t-2xl border border-b-0 border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#0A0A0C] p-4 text-xs space-y-2 overflow-hidden">
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <span className="font-medium truncate">Arrays · Two Sum &amp; Kadane&apos;s Algorithm</span>
+          <span className="text-[11px] text-emerald-500 font-semibold shrink-0">Easy</span>
         </div>
-        <pre className="text-zinc-700 dark:text-zinc-300 leading-relaxed overflow-hidden">
-          {`int mid = low + (high - low) / 2;\nif (nums[mid] == target) return mid;\nelse if (nums[mid] < target) low = mid + 1;`}
-        </pre>
+        <div className="flex items-center justify-between px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950">
+          <span className="font-medium truncate">Trees &amp; Graphs · Step-by-Step Track</span>
+          <span className="text-[11px] text-amber-500 font-semibold shrink-0">Medium</span>
+        </div>
       </div>
     );
   }
@@ -137,7 +135,7 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
             <span className="text-[#FF6000]">☕</span> Java 21
           </div>
           <div className="hidden md:flex float-badge-2 absolute top-6 right-16 items-center gap-2 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 shadow-md text-xs font-mono font-semibold">
-            <Terminal className="w-3.5 h-3.5 text-[#6C47FF]" /> DSA
+            <FileCode2 className="w-3.5 h-3.5 text-[#6C47FF]" /> DSA
           </div>
           <div className="hidden md:flex float-badge-3 absolute top-44 left-2 items-center gap-2 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/90 dark:bg-zinc-950/90 shadow-md text-xs font-mono font-semibold">
             <span className="text-emerald-500">●</span> SQL

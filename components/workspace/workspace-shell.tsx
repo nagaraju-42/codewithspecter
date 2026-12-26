@@ -8,7 +8,6 @@ import {
   Fingerprint,
   BadgeDollarSign,
   Database,
-  Terminal,
   PlayCircle,
   PanelLeft,
   ChevronRight,
@@ -57,7 +56,6 @@ export function WorkspaceShell({
 
   const navItems: NavLeaf[] = useMemo(
     () => [
-      { label: "Online Compiler", href: "/preparation/compiler", icon: Terminal },
       {
         label: "YouTube Series",
         href: "/preparation/youtube-series",
@@ -95,15 +93,13 @@ export function WorkspaceShell({
   const breadcrumbs = useMemo(() => {
     const parts = pathname.split("/").filter(Boolean);
     const pretty = (seg: string) =>
-      seg === "compiler"
-        ? "Online Compiler"
-        : seg === "youtube-series"
-          ? "YouTube Series"
-          : seg
-              .replace(/-/g, " ")
-              .replace(/\b\w/g, (c) => c.toUpperCase())
-              .replace(/\bDsa\b/g, "DSA")
-              .replace(/\bSql\b/g, "SQL");
+      seg === "youtube-series"
+        ? "YouTube Series"
+        : seg
+            .replace(/-/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+            .replace(/\bDsa\b/g, "DSA")
+            .replace(/\bSql\b/g, "SQL");
 
     return parts.map((p, idx) => ({
       label: pretty(p),
@@ -404,14 +400,7 @@ export function WorkspaceShell({
           </div>
         </header>
 
-        <main
-          className={cn(
-            "flex-1 w-full mx-auto",
-            pathname.startsWith("/preparation/compiler")
-              ? "max-w-[1600px] px-3 sm:px-5 py-3 md:py-4"
-              : "max-w-[1440px] px-4 sm:px-6 lg:px-10 py-5 md:py-7"
-          )}
-        >
+        <main className="flex-1 w-full max-w-[1440px] px-4 sm:px-6 lg:px-10 py-5 md:py-7 mx-auto">
           {children}
         </main>
       </div>

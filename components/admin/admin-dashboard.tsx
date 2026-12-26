@@ -42,7 +42,7 @@ interface AdminDashboardProps {
 }
 
 const COLLECTION_KINDS: { value: CollectionKind; label: string; routePrefix: string }[] = [
-  { value: "youtube_series", label: "YouTube Series (Modules + Notes + Compiler)", routePrefix: "/preparation/youtube-series" },
+  { value: "youtube_series", label: "YouTube Series (Modules + Notes)", routePrefix: "/preparation/youtube-series" },
   { value: "dsa_sheet", label: "DSA Sheet (Roadmap)", routePrefix: "/preparation/dsa-sheets" },
   { value: "dsa_pattern", label: "20 DSA Patterns", routePrefix: "/preparation/20-essential-dsa-patterns" },
   { value: "package_dsa", label: "Package Wise DSA", routePrefix: "/preparation/package-wise-dsa-sheet" },
@@ -451,9 +451,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                       setItemAnswer(
                         "### Key Concept Breakdown\n1. Why it matters\n2. Syntax & Rules\n3. Common Mistake to Avoid\n\n### Example Walkthrough\n- Step 1: ...\n- Step 2: ..."
                       );
-                      setItemCode(
-                        'import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n        System.out.println("Topic Example Ready!");\n    }\n}'
-                      );
+                      setItemCode("");
                     }}
                     className="px-2.5 py-1 rounded-lg border border-[#6C47FF]/35 bg-[#6C47FF]/10 text-[#6C47FF] text-[11px] font-semibold hover:bg-[#6C47FF]/20 cursor-pointer"
                   >
