@@ -13,6 +13,15 @@ const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
   "https://codewithspecter.vercel.app";
 
+function getGoogleVerificationToken(): string | undefined {
+  const raw = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION?.trim();
+  if (!raw) return undefined;
+  const match = raw.match(/content=["']([^"']+)["']/i);
+  return match ? match[1].trim() : raw;
+}
+
+const googleVerificationToken = getGoogleVerificationToken();
+
 const lexend = Lexend({
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
@@ -105,8 +114,8 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  verification: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
-    ? { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION }
+  verification: googleVerificationToken
+    ? { google: googleVerificationToken }
     : undefined,
 };
 
