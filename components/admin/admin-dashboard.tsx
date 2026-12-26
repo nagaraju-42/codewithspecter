@@ -590,7 +590,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
                   type="url"
                   value={itemArticleUrl}
                   onChange={(e) => setItemArticleUrl(e.target.value)}
-                  placeholder="Notes / Reference Article URL (optional)"
+                  placeholder="Notes Drive Link (Google Drive PDF / Folder URL -> NOTES column)"
                   className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-black px-3 py-2.5 text-xs"
                 />
               </div>

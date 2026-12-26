@@ -61,8 +61,14 @@ const BANNER_THEMES = [
   },
 ];
 
-function splitSheetTitle(title: string): { head: string; badgeWord: string } {
+function splitSheetTitle(
+  title: string,
+  isYoutubeSeries = false
+): { head: string; badgeWord: string } {
   const cleaned = title.trim();
+  if (isYoutubeSeries) {
+    return { head: cleaned, badgeWord: "YOUTUBE SERIES" };
+  }
   const match = cleaned.match(/^(.*?)\s+(DSA\s+Sheet.*)$/i);
   if (match && match[1]) {
     return { head: match[1], badgeWord: match[2] };
@@ -77,14 +83,16 @@ function splitSheetTitle(title: string): { head: string; badgeWord: string } {
 function DefaultSheetBanner({
   title,
   badge,
+  isYoutubeSeries,
   idx,
 }: {
   title: string;
   badge: string;
+  isYoutubeSeries: boolean;
   idx: number;
 }) {
   const palette = BANNER_THEMES[idx % BANNER_THEMES.length];
-  const { head, badgeWord } = splitSheetTitle(title);
+  const { head, badgeWord } = splitSheetTitle(title, isYoutubeSeries);
   return (
     <div
       className={`aspect-video w-full relative overflow-hidden bg-gradient-to-br ${palette.bg} border-b border-zinc-200 dark:border-zinc-800/90 flex flex-col justify-between p-5 select-none`}
@@ -126,7 +134,9 @@ function DefaultSheetBanner({
           </span>
         </div>
         <p className={`mt-2.5 text-[11px] font-medium ${palette.accent}`}>
-          Inline Java Solutions · Practice Links · Progress Sync
+          {isYoutubeSeries
+            ? "YouTube Episodes · Drive Notes · Progress Sync"
+            : "Practice Links · Revision Notes · Progress Sync"}
         </p>
       </div>
     </div>
@@ -215,7 +225,15 @@ export function CollectionDirectory({
                   />
                 </div>
               ) : (
-                <DefaultSheetBanner title={col.title} badge={col.badge_text} idx={idx} />
+                <DefaultSheetBanner
+                  title={col.title}
+                  badge={col.badge_text}
+                  isYoutubeSeries={
+                    col.sub_category === "youtube_series" ||
+                    col.kind === "youtube_series"
+                  }
+                  idx={idx}
+                />
               )}
 
               <div>

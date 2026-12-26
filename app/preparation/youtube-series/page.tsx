@@ -8,7 +8,7 @@ export default async function YoutubeSeriesDirectoryPage() {
     <KindDirectoryView
       kind="youtube_series"
       title="YouTube Series"
-      subtitle="Structured Java course modules, lecture notes, and practice problems from our YouTube series."
+      subtitle="Full Java with DSA YouTube series featuring module problems, video links, and Google Drive notes."
       basePath="/preparation/youtube-series"
       searchPlaceholder="Search YouTube series..."
       itemLabel="Lessons & Problems"
