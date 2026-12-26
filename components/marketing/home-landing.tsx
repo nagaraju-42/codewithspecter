@@ -310,7 +310,59 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
         </section>
       )}
 
-      {/* 4. FAQ SECTION */}
+      {/* 4. CREATOR & TRACKS DIRECTORY SUMMARY (CRAWLABLE FOR GOOGLE SEO) */}
+      <section className="py-12 md:py-16 px-6 max-w-6xl mx-auto">
+        <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/70 dark:bg-[#0D0D11] p-7 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+          <div className="md:col-span-7 space-y-3">
+            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FF6000]">
+              CodeWithSpecter · By Nagaraju (@HeyNagaraju)
+            </span>
+            <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-black dark:text-white">
+              Complete Java, DSA &amp; SQL Hub — Code With Nagaraju
+            </h2>
+            <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
+              Built for students following <strong>HeyNagaraju</strong> (
+              <strong>Code With Specter</strong> /{" "}
+              <strong>Specter Code With Nagaraju</strong>). Follow our YouTube
+              Series modules alongside Striver&apos;s A2Z, Love Babbar, Shradha Didi,
+              Rohit Negi, Arsh Goyal, Fraz, Neetcode 150, 20 Essential DSA Patterns,
+              Package Wise DSA, and SQL Sheet — all synced to your Google account.
+            </p>
+          </div>
+          <div className="md:col-span-5 grid grid-cols-2 gap-2.5 text-xs font-semibold">
+            {[
+              ["YouTube Series", "/preparation/youtube-series"],
+              ["DSA Sheets", "/preparation/dsa-sheets"],
+              ["20 DSA Patterns", "/preparation/20-essential-dsa-patterns"],
+              ["Package Wise DSA", "/preparation/package-wise-dsa-sheet"],
+              ["SQL Sheet", "/preparation/sql-sheet"],
+              ["@HeyNagaraju YT", settings.youtube_url],
+            ].map(([label, href]) =>
+              href.startsWith("http") ? (
+                <a
+                  key={label}
+                  href={href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:border-[#FF6000] transition-colors truncate text-center"
+                >
+                  {label}
+                </a>
+              ) : (
+                <Link
+                  key={label}
+                  href={href}
+                  className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:border-[#6C47FF] transition-colors truncate text-center"
+                >
+                  {label}
+                </Link>
+              )
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. FAQ SECTION */}
       {settings.show_faq && faqs.length > 0 && (
         <section className="py-16 md:py-24 px-6 max-w-6xl mx-auto">
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight mb-10">

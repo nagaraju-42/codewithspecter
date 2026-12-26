@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getSupabaseEnv } from "@/lib/supabase/env";
@@ -23,10 +24,11 @@ export function isAllowlistedAdminEmail(email?: string | null): boolean {
   return list.includes(email.trim().toLowerCase());
 }
 
-export async function getCurrentSessionUser(): Promise<{
+// Per-request React cache + JWT claims check avoids extra network round-trips to Supabase Auth.
+export const getCurrentSessionUser = cache(async (): Promise<{
   user: SessionUser | null;
   supabaseConfigured: boolean;
-}> {
+}> => {
   const { isConfigured } = getSupabaseEnv();
   if (!isConfigured) {
     return { user: null, supabaseConfigured: false };
@@ -43,17 +45,17 @@ export async function getCurrentSessionUser(): Promise<{
     return { user: null, supabaseConfigured: true };
   }
 
-  const { data: userData } = await supabase.auth.getUser();
-  const authUser = userData?.user;
-  const email = (authUser?.email ?? (claims.email as string | undefined) ?? "").trim();
-  const appMeta = (authUser?.app_metadata ?? claims.app_metadata ?? {}) as Record<
-    string,
-    unknown
-  >;
-  const userMeta = (authUser?.user_metadata ?? claims.user_metadata ?? {}) as Record<
-    string,
-    unknown
-  >;
+  let email = String(claims.email ?? "").trim();
+  let appMeta = (claims.app_metadata ?? {}) as Record<string, unknown>;
+  let userMeta = (claims.user_metadata ?? {}) as Record<string, unknown>;
+
+  if (!email) {
+    const { data: userData } = await supabase.auth.getUser();
+    const authUser = userData?.user;
+    email = (authUser?.email ?? "").trim();
+    appMeta = (authUser?.app_metadata ?? appMeta) as Record<string, unknown>;
+    userMeta = (authUser?.user_metadata ?? userMeta) as Record<string, unknown>;
+  }
 
   const hasAdminClaim = appMeta?.role === "admin";
   const allowlisted = isAllowlistedAdminEmail(email);
@@ -84,4 +86,4 @@ export async function getCurrentSessionUser(): Promise<{
       isAdmin: hasAdminClaim || allowlisted,
     },
   };
-}
+});

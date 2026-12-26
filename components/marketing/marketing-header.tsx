@@ -26,11 +26,35 @@ interface MarketingHeaderProps {
   settings: SiteSettings;
 }
 
-export function MarketingHeader({ user, settings }: MarketingHeaderProps) {
+export function MarketingHeader({
+  user: initialUser,
+  settings,
+}: MarketingHeaderProps) {
   const { theme, toggleTheme } = useTheme();
+  const [hydratedUser, setHydratedUser] = useState<SessionUser | null>(initialUser);
+  const user = initialUser ?? hydratedUser;
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (initialUser) return;
+    if (typeof document === "undefined" || !document.cookie.includes("sb-")) {
+      return;
+    }
+    let cancelled = false;
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.user) {
+          setHydratedUser(data.user as SessionUser);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [initialUser]);
 
   useEffect(() => {
     const onScroll = () => {

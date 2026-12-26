@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCurrentSessionUser } from "@/lib/auth/session";
@@ -40,6 +41,16 @@ async function getAuthorizedDbClient() {
   return { db };
 }
 
+function invalidateCachesForTable(table: string) {
+  if (table === "site_settings" || table === "home_showcase_items") {
+    revalidateTag("cws-home", "max");
+    revalidatePath("/", "layout");
+  } else {
+    revalidateTag("cws-catalog", "max");
+    revalidatePath("/preparation", "layout");
+  }
+}
+
 export async function POST(request: Request) {
   const auth = await getAuthorizedDbClient();
   if ("error" in auth) return auth.error;
@@ -60,18 +71,21 @@ export async function POST(request: Request) {
       .select()
       .single();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    invalidateCachesForTable(table);
     return NextResponse.json({ data });
   }
 
   if (action === "insert_many" && rows && rows.length > 0) {
     const { data, error } = await db.from(table).insert(rows).select();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    invalidateCachesForTable(table);
     return NextResponse.json({ data });
   }
 
   if (action === "delete" && id) {
     const { error } = await db.from(table).delete().eq("id", id);
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
+    invalidateCachesForTable(table);
     return NextResponse.json({ ok: true });
   }
 
