@@ -174,7 +174,7 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
             </Link>
 
             <Link
-              href="/preparation/dsa-sheets"
+              href="/courses/dsa-sheets"
               className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 rounded-full px-6 py-4 font-semibold font-lexend text-sm bg-white/85 dark:bg-zinc-900/85 border border-gray-200 dark:border-zinc-800 hover:border-orange-500/60 transition-colors"
             >
               <FileCode2 className="w-4 h-4 text-[#FF6000]" />
@@ -315,49 +315,39 @@ export function HomeLanding({ settings, features, marquee, faqs }: HomeLandingPr
         <div className="rounded-3xl border border-zinc-200 dark:border-zinc-800/90 bg-zinc-50/70 dark:bg-[#0D0D11] p-7 md:p-10 grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-7 space-y-3">
             <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FF6000]">
-              CodeWithSpecter · By Nagaraju (@HeyNagaraju)
+              CodeWithSpecter (Code With Specter) · By Nagaraju (@HeyNagaraju)
             </span>
             <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-black dark:text-white">
-              Complete Java, DSA &amp; SQL Hub — Code With Nagaraju
+              JAVA WITH DSA, DSA Sheets &amp; SQL — Code With Nagaraju
             </h2>
             <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
-              Built for students following <strong>HeyNagaraju</strong> (
+              Official learning vault for <strong>HeyNagaraju</strong> (
+              <strong>CodeWithSpecter</strong> /{" "}
               <strong>Code With Specter</strong> /{" "}
-              <strong>Specter Code With Nagaraju</strong>). Follow our YouTube
-              Series modules alongside Striver&apos;s A2Z, Love Babbar, Shradha Didi,
-              Rohit Negi, Arsh Goyal, Fraz, Neetcode 150, 20 Essential DSA Patterns,
-              Package Wise DSA, and SQL Sheet — all synced to your Google account.
+              <strong>Specter Code With Nagaraju</strong>). Browse{" "}
+              <strong>JAVA WITH DSA</strong> alongside Striver&apos;s A2Z,
+              Love Babbar, Shradha Didi, Rohit Negi, Arsh Goyal, Fraz,
+              Neetcode 150, 20 Essential DSA Patterns, Package Wise DSA, and
+              SQL Sheet — all synced 24/7.
             </p>
           </div>
           <div className="md:col-span-5 grid grid-cols-2 gap-2.5 text-xs font-semibold">
             {[
-              ["YouTube Series", "/preparation/youtube-series"],
-              ["DSA Sheets", "/preparation/dsa-sheets"],
-              ["20 DSA Patterns", "/preparation/20-essential-dsa-patterns"],
-              ["Package Wise DSA", "/preparation/package-wise-dsa-sheet"],
-              ["SQL Sheet", "/preparation/sql-sheet"],
-              ["@HeyNagaraju YT", settings.youtube_url],
-            ].map(([label, href]) =>
-              href.startsWith("http") ? (
-                <a
-                  key={label}
-                  href={href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:border-[#FF6000] transition-colors truncate text-center"
-                >
-                  {label}
-                </a>
-              ) : (
-                <Link
-                  key={label}
-                  href={href}
-                  className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:border-[#6C47FF] transition-colors truncate text-center"
-                >
-                  {label}
-                </Link>
-              )
-            )}
+              ["JAVA WITH DSA", "/courses/java-with-dsa"],
+              ["DSA Sheets", "/courses/dsa-sheets"],
+              ["20 DSA Patterns", "/courses/20-essential-dsa-patterns"],
+              ["Package Wise DSA", "/courses/package-wise-dsa"],
+              ["SQL Sheet", "/courses/sql-sheet"],
+              ["About @HeyNagaraju", "/about"],
+            ].map(([label, href]) => (
+              <Link
+                key={label}
+                href={href}
+                className="px-3.5 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 hover:border-[#6C47FF] transition-colors truncate text-center"
+              >
+                {label}
+              </Link>
+            ))}
           </div>
         </div>
       </section>

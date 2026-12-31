@@ -1,15 +1,12 @@
 import type { MetadataRoute } from "next";
-
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://codewithspecter.vercel.app";
+import { SITE_URL } from "@/lib/seo/catalog";
 
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/signin"],
+        allow: ["/", "/courses", "/courses/", "/about", "/signin"],
         disallow: ["/admin", "/api/", "/auth/", "/preparation/"],
       },
     ],

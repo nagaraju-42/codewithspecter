@@ -1,17 +1,15 @@
 import React from "react";
 import { getHomePageData } from "@/lib/data/queries";
+import { SITE_URL } from "@/lib/seo/catalog";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
 import { HomeLanding } from "@/components/marketing/home-landing";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 
 export const revalidate = 120;
 
-const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, "") ||
-  "https://codewithspecter.vercel.app";
-
 export default async function HomePage() {
   const homeData = await getHomePageData();
+  const ytUrl = homeData.settings.youtube_url || "https://www.youtube.com/@HeyNagaraju";
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -34,9 +32,9 @@ export default async function HomePage() {
         "@type": "EducationalOrganization",
         "@id": `${SITE_URL}/#organization`,
         name: "CodeWithSpecter",
-        alternateName: ["Code With Specter", "Specter Coding"],
+        alternateName: ["Code With Specter", "Specter Coding", "Code With Nagaraju"],
         url: SITE_URL,
-        sameAs: [homeData.settings.youtube_url || "https://www.youtube.com/@HeyNagaraju"],
+        sameAs: [ytUrl],
       },
       {
         "@type": "Person",
@@ -46,12 +44,38 @@ export default async function HomePage() {
           "HeyNagaraju",
           "Code With Nagaraju",
           "CodeWithSpecter",
+          "Code With Specter",
           "Specter",
         ],
-        url: homeData.settings.youtube_url || "https://www.youtube.com/@HeyNagaraju",
-        sameAs: ["https://www.youtube.com/@HeyNagaraju", SITE_URL],
-        jobTitle: "Java & DSA Educator",
+        url: ytUrl,
+        sameAs: [ytUrl, SITE_URL],
+        jobTitle: "Java & DSA Course Creator",
       },
+      {
+        "@type": "Course",
+        name: "JAVA WITH DSA",
+        description:
+          "Structured Java and Data Structures course by Nagaraju (@HeyNagaraju) with module notes and 24/7 coding sheets.",
+        url: `${SITE_URL}/courses/java-with-dsa`,
+        provider: {
+          "@id": `${SITE_URL}/#organization`,
+        },
+      },
+      ...(homeData.faqs.length > 0
+        ? [
+            {
+              "@type": "FAQPage",
+              mainEntity: homeData.faqs.map((faq) => ({
+                "@type": "Question",
+                name: faq.title,
+                acceptedAnswer: {
+                  "@type": "Answer",
+                  text: faq.body,
+                },
+              })),
+            },
+          ]
+        : []),
     ],
   };
 

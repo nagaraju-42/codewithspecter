@@ -162,6 +162,12 @@ const getAllCollectionsWithCountsCached = unstable_cache(
   { revalidate: 120, tags: ["cws-catalog"] }
 );
 
+export async function getAllCollectionsWithCounts(): Promise<
+  (Collection & { item_count: number })[]
+> {
+  return getAllCollectionsWithCountsCached();
+}
+
 export async function getCollectionsByKind(
   kind: CollectionKind | CollectionKind[]
 ): Promise<(Collection & { item_count: number })[]> {

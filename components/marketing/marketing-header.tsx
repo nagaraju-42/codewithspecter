@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Home,
+  BookOpen,
   LayoutGrid,
   Sun,
   Moon,
@@ -99,6 +100,13 @@ export function MarketingHeader({
             >
               <Home className="w-4 h-4" />
               <span>Home</span>
+            </Link>
+            <Link
+              href="/courses"
+              className="inline-flex items-center gap-1.5 text-zinc-600 hover:text-black dark:text-zinc-300 dark:hover:text-white transition-colors"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Courses</span>
             </Link>
             <Link
               href="/preparation"
@@ -239,6 +247,14 @@ export function MarketingHeader({
             >
               <Home className="w-5 h-5" />
               <span>Home</span>
+            </Link>
+            <Link
+              href="/courses"
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center gap-3 px-4 py-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800 font-medium"
+            >
+              <BookOpen className="w-5 h-5" />
+              <span>Courses &amp; Sheets</span>
             </Link>
             <Link
               href="/preparation"

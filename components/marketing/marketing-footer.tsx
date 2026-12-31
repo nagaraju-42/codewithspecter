@@ -13,33 +13,47 @@ export function MarketingFooter({ settings }: { settings: SiteSettings }) {
             <SpecterLogo />
           </Link>
 
-          <nav className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs md:text-sm">
+          <nav className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs md:text-sm">
             <Link
-              href="/preparation/dsa-sheets"
+              href="/courses/java-with-dsa"
+              className="hover:text-black dark:hover:text-white transition-colors"
+            >
+              JAVA WITH DSA
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-800">|</span>
+            <Link
+              href="/courses/dsa-sheets"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
               DSA Sheets
             </Link>
             <span className="text-zinc-300 dark:text-zinc-800">|</span>
             <Link
-              href="/preparation/20-essential-dsa-patterns"
+              href="/courses/20-essential-dsa-patterns"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
               20 DSA Patterns
             </Link>
             <span className="text-zinc-300 dark:text-zinc-800">|</span>
             <Link
-              href="/preparation/package-wise-dsa-sheet"
+              href="/courses/package-wise-dsa"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
               Package Wise DSA
             </Link>
             <span className="text-zinc-300 dark:text-zinc-800">|</span>
             <Link
-              href="/preparation/sql-sheet"
+              href="/courses/sql-sheet"
               className="hover:text-black dark:hover:text-white transition-colors"
             >
               SQL Sheet
+            </Link>
+            <span className="text-zinc-300 dark:text-zinc-800">|</span>
+            <Link
+              href="/about"
+              className="hover:text-black dark:hover:text-white transition-colors"
+            >
+              About
             </Link>
           </nav>
 

@@ -59,13 +59,14 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: "CodeWithSpecter",
   title: {
     default:
-      "CodeWithSpecter — Java Series, DSA Sheets & Coding Vault by Nagaraju (@HeyNagaraju)",
+      "CodeWithSpecter (Code With Specter) — JAVA WITH DSA & Sheets by Nagaraju (@HeyNagaraju)",
     template: "%s | CodeWithSpecter",
   },
   description:
-    "CodeWithSpecter (Code With Specter / Specter by Nagaraju @HeyNagaraju) — free 24/7 coding workspace featuring Java YouTube series modules, DSA Sheets, 20 DSA Patterns, Package Wise DSA, and SQL Sheet.",
+    "CodeWithSpecter (Code With Specter / Specter Code With Nagaraju / @HeyNagaraju) — free 24/7 workspace featuring JAVA WITH DSA YouTube series, DSA Sheets, 20 DSA Patterns, Package Wise DSA, and SQL Sheet.",
   keywords: [
     "CodeWithSpecter",
     "Code With Specter",
@@ -74,6 +75,7 @@ export const metadata: Metadata = {
     "Code With Nagaraju",
     "HeyNagaraju",
     "Nagaraju Mundrathi",
+    "JAVA WITH DSA",
     "Java YouTube Series",
     "DSA Sheets",
     "Striver A2Z Sheet",
