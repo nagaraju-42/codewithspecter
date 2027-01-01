@@ -14,7 +14,7 @@ import {
   Search,
   Image as ImageIcon,
   X,
-  Gamepad2,
+  Code2,
   Sparkles,
   Lightbulb,
   Terminal,
@@ -758,7 +758,7 @@ export function SheetWorkspace({
               <button
                 type="button"
                 onClick={() => toggleExpand(item.id)}
-                aria-label="Toggle quest details"
+                aria-label="Toggle problem details"
                 className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
               >
                 {isExpanded ? (
@@ -779,7 +779,7 @@ export function SheetWorkspace({
                   <div className="flex flex-wrap items-center gap-2">
                     {quest.zone && (
                       <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF6000]/12 border border-[#FF6000]/30 text-[#FF6000] text-[11px] font-semibold">
-                        <Gamepad2 className="w-3.5 h-3.5" />
+                        <Code2 className="w-3.5 h-3.5" />
                         <span>{quest.zone}</span>
                       </span>
                     )}
@@ -809,7 +809,7 @@ export function SheetWorkspace({
                   {quest.story && (
                     <div className="space-y-1">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                        Quest Story
+                        Scenario
                       </p>
                       <p className="text-sm text-zinc-700 dark:text-zinc-200 leading-relaxed">
                         {quest.story}
@@ -820,7 +820,7 @@ export function SheetWorkspace({
                   {quest.mission && (
                     <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C47FF]">
-                        Your Mission
+                        Your Task
                       </p>
                       <p className="text-sm font-medium text-zinc-900 dark:text-white leading-relaxed">
                         {quest.mission}
@@ -831,7 +831,7 @@ export function SheetWorkspace({
                   {quest.rules && (
                     <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
                       <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
-                        Game Rules
+                        Checklist &amp; Tips
                       </p>
                       <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 whitespace-pre-line leading-relaxed">
                         {quest.rules}
@@ -900,7 +900,7 @@ export function SheetWorkspace({
                         className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6C47FF] to-[#FF6000] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer"
                       >
                         <Sparkles className="w-3.5 h-3.5" />
-                        <span>Flip Open Solution Card</span>
+                        <span>See Solution Flashcard</span>
                       </button>
                     )}
 
@@ -915,7 +915,7 @@ export function SheetWorkspace({
                       )}
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>{isCompleted ? "Quest Completed" : "Mark Completed"}</span>
+                      <span>{isCompleted ? "Completed" : "Mark Completed"}</span>
                     </button>
                   </div>
                 </div>
@@ -931,7 +931,7 @@ export function SheetWorkspace({
                       onChange={(e) =>
                         setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
                       }
-                      placeholder="Write what you learned from this quest..."
+                      placeholder="Write what you learned from this problem..."
                       className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-xs focus:outline-none focus:border-[#6C47FF]"
                     />
                     <button
@@ -1508,7 +1508,7 @@ export function SheetWorkspace({
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#6C47FF]/15 text-[#6C47FF] text-[11px] font-bold">
                       <Layers className="w-3 h-3" />
                       <span>
-                        {flashcardSide === "solution" ? "SOLUTION FLASHCARD" : "QUEST CARD"}
+                        {flashcardSide === "solution" ? "SOLUTION FLASHCARD" : "PROBLEM CARD"}
                       </span>
                     </span>
                     {cardItem.episode_label && (
@@ -1541,7 +1541,7 @@ export function SheetWorkspace({
                   >
                     <RotateCw className="w-3.5 h-3.5 text-[#6C47FF]" />
                     <span>
-                      {flashcardSide === "solution" ? "Flip to Quest" : "Flip to Solution"}
+                      {flashcardSide === "solution" ? "Flip to Problem" : "Flip to Solution"}
                     </span>
                   </button>
 
@@ -1632,7 +1632,7 @@ export function SheetWorkspace({
                       <>
                         {cardQuest.zone && (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF6000]/12 border border-[#FF6000]/30 text-[#FF6000] text-[11px] font-semibold">
-                            <Gamepad2 className="w-3.5 h-3.5" />
+                            <Code2 className="w-3.5 h-3.5" />
                             <span>{cardQuest.zone}</span>
                           </span>
                         )}
@@ -1641,7 +1641,7 @@ export function SheetWorkspace({
                             {cardQuest.story}
                           </p>
                           <p className="text-sm font-semibold text-zinc-900 dark:text-white leading-relaxed">
-                            Mission: {cardQuest.mission}
+                            Task: {cardQuest.mission}
                           </p>
                           {cardQuest.hint && (
                             <p className="text-xs text-amber-600 dark:text-amber-300 pt-1">
