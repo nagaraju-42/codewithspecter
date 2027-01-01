@@ -63,10 +63,7 @@ function parsePracticeQA(statement: string): ParsedPracticeQA {
 
   const inputMatch = statement.match(/\[INPUT\]\s*([\s\S]*?)(?=\n\s*\[OUTPUT\]|$)/);
   const outputMatch = statement.match(/\[OUTPUT\]\s*([\s\S]*)$/);
-  const questionPart = statement
-    .split(/\[INPUT\]/)[0]
-    .replace(/\[(?:ZONE|STORY|MISSION|RULES|HINT)\][^\n]*/g, "")
-    .trim();
+  const questionPart = statement.split(/\[INPUT\]/)[0].trim();
 
   return {
     hasIO: true,
