@@ -1,17 +1,25 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Check,
   Star,
   ChevronDown,
   ChevronUp,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   ExternalLink,
   FileText,
   Search,
   Image as ImageIcon,
   X,
+  Gamepad2,
+  Sparkles,
+  Lightbulb,
+  Terminal,
+  RotateCw,
+  Layers,
 } from "lucide-react";
 import { YouTubeIcon } from "@/components/brand/youtube-icon";
 import type {
@@ -45,6 +53,72 @@ const DIFF_TEXT: Record<Difficulty, string> = {
   Hard: "text-red-500 dark:text-red-400",
 };
 
+interface ParsedGameQuest {
+  isGameQuest: boolean;
+  zone: string;
+  story: string;
+  mission: string;
+  rules: string;
+  hint: string;
+  input: string;
+  output: string;
+}
+
+function parseGameQuest(statement: string): ParsedGameQuest {
+  const empty: ParsedGameQuest = {
+    isGameQuest: false,
+    zone: "",
+    story: "",
+    mission: "",
+    rules: "",
+    hint: "",
+    input: "",
+    output: "",
+  };
+  if (!statement || (!statement.includes("[INPUT]") && !statement.includes("[OUTPUT]"))) {
+    return empty;
+  }
+
+  const extractTag = (tag: string, inline = false) => {
+    const regex = inline
+      ? new RegExp(`\\[${tag}\\]\\s*(.+)`, "m")
+      : new RegExp(
+          `\\[${tag}\\]\\s*([\\s\\S]*?)(?=\\n\\s*\\[(?:ZONE|STORY|MISSION|RULES|HINT|INPUT|OUTPUT)\\]|$)`,
+          "m"
+        );
+    const match = statement.match(regex);
+    return match ? match[1].trim() : "";
+  };
+
+  return {
+    isGameQuest: true,
+    zone: extractTag("ZONE", true),
+    story: extractTag("STORY"),
+    mission: extractTag("MISSION"),
+    rules: extractTag("RULES"),
+    hint: extractTag("HINT"),
+    input: extractTag("INPUT"),
+    output: extractTag("OUTPUT"),
+  };
+}
+
+function renderInlineCodeText(text: string) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
+      return (
+        <code
+          key={idx}
+          className="px-1.5 py-0.5 rounded bg-zinc-200/80 dark:bg-zinc-800 text-[#6C47FF] dark:text-violet-300 font-mono text-[12px]"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    return <React.Fragment key={idx}>{part}</React.Fragment>;
+  });
+}
+
 export function SheetWorkspace({
   collection,
   sections,
@@ -66,11 +140,17 @@ export function SheetWorkspace({
   const [packageFilter, setPackageFilter] = useState<string>("All");
   const [search, setSearch] = useState("");
   const [readMore, setReadMore] = useState(false);
-  const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>({});
+  const [expandedItemIds, setExpandedItemIds] = useState<Record<string, boolean>>(() => {
+    if (isYoutubeSeries && items.length > 0 && parseGameQuest(items[0].problem_statement).isGameQuest) {
+      return { [items[0].id]: true };
+    }
+    return {};
+  });
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() => {
     const init: Record<string, boolean> = {};
+    const firstRootId = sections.find((s) => !s.parent_section_id)?.id;
     sections.forEach((s) => {
-      init[s.id] = Boolean(s.parent_section_id);
+      init[s.id] = Boolean(s.parent_section_id) || (isYoutubeSeries && s.id === firstRootId);
     });
     return init;
   });
@@ -78,6 +158,25 @@ export function SheetWorkspace({
   const [noteDrafts, setNoteDrafts] = useState<Record<string, string>>({});
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
+  const [flashcardItemId, setFlashcardItemId] = useState<string | null>(null);
+  const [flashcardSide, setFlashcardSide] = useState<"solution" | "question">("solution");
+  const [revealedHints, setRevealedHints] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    if (!flashcardItemId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setFlashcardItemId(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [flashcardItemId]);
+
+  const openSolutionFlashcard = (itemId: string) => {
+    setFlashcardItemId(itemId);
+    setFlashcardSide("solution");
+  };
 
   const packageOptions = useMemo(() => {
     const tiers = new Set<string>();
@@ -547,23 +646,33 @@ export function SheetWorkspace({
     );
   };
 
-  /* 3b. YouTube Series Title-Only Row with NOTES Google Drive Column */
+  /* 3b. YouTube Series Quest / Lesson Row with Game I/O Drawer & Solution Flashcard */
   const renderYoutubeSeriesRow = (item: WorkspaceItem) => {
     const p = progress[item.id];
     const isCompleted = Boolean(p?.is_completed);
     const isBookmarked = Boolean(p?.is_bookmarked);
+    const isExpanded = Boolean(expandedItemIds[item.id]);
+    const quest = parseGameQuest(item.problem_statement);
+    const hasSolutionCard = Boolean(item.code_snippet || item.answer_markdown);
+    const hintOpen = Boolean(revealedHints[item.id]);
+    const noteValue =
+      noteDrafts[item.id] !== undefined ? noteDrafts[item.id] : p?.personal_note ?? "";
 
     return (
       <div
         key={item.id}
-        className="border-t border-zinc-200 dark:border-zinc-800/80 transition-colors hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40"
+        className="border-t border-zinc-200 dark:border-zinc-800/80 transition-colors"
       >
-        <div className="flex flex-wrap sm:grid sm:grid-cols-[40px_1fr_72px_72px_96px_80px_40px] items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5">
+        <div className="flex flex-wrap sm:grid sm:grid-cols-[40px_1fr_112px_56px_76px_76px_64px] items-center gap-2.5 sm:gap-3 px-4 sm:px-5 py-3.5 hover:bg-zinc-100/60 dark:hover:bg-zinc-900/40">
           <div className="flex items-center justify-center shrink-0">
             {renderStatusCheckbox(item, isCompleted)}
           </div>
 
-          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => toggleExpand(item.id)}
+            className="flex items-center gap-2.5 min-w-0 flex-1 text-left cursor-pointer"
+          >
             {item.episode_label && (
               <span className="px-2 py-0.5 rounded-md bg-[#6C47FF]/15 text-[#6C47FF] text-[11px] font-semibold shrink-0">
                 {item.episode_label}
@@ -577,11 +686,20 @@ export function SheetWorkspace({
             >
               {item.title}
             </span>
-          </div>
+          </button>
 
           <div className="flex items-center gap-2 ml-8 sm:ml-0 sm:contents">
             <div className="flex justify-center">
-              {item.practice_url ? (
+              {hasSolutionCard ? (
+                <button
+                  type="button"
+                  onClick={() => openSolutionFlashcard(item.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-[#6C47FF]/40 bg-[#6C47FF]/10 text-[#6C47FF] hover:bg-[#6C47FF] hover:text-white text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Sparkles className="w-3 h-3" />
+                  <span>Solution</span>
+                </button>
+              ) : item.practice_url ? (
                 <a
                   href={item.practice_url}
                   target="_blank"
@@ -635,11 +753,203 @@ export function SheetWorkspace({
               </span>
             </div>
 
-            <div className="flex justify-center">
+            <div className="flex items-center justify-center gap-0.5">
               {renderBookmarkStar(item, isBookmarked)}
+              <button
+                type="button"
+                onClick={() => toggleExpand(item.id)}
+                aria-label="Toggle quest details"
+                className="p-1 rounded-lg text-zinc-400 hover:text-black dark:hover:text-white cursor-pointer"
+              >
+                {isExpanded ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+              </button>
             </div>
           </div>
         </div>
+
+        {isExpanded && (
+          <div className="px-4 md:px-6 pb-5 pt-4 bg-zinc-50/90 dark:bg-[#0D0D11] border-t border-zinc-200/70 dark:border-zinc-800/70 space-y-4">
+            {quest.isGameQuest ? (
+              <>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {quest.zone && (
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF6000]/12 border border-[#FF6000]/30 text-[#FF6000] text-[11px] font-semibold">
+                        <Gamepad2 className="w-3.5 h-3.5" />
+                        <span>{quest.zone}</span>
+                      </span>
+                    )}
+                    {item.tags.slice(0, 3).map((tag) => (
+                      <span
+                        key={tag}
+                        className="px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800/90 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium"
+                      >
+                        {tag}
+                      </span>
+                    ))}
+                  </div>
+
+                  {hasSolutionCard && (
+                    <button
+                      type="button"
+                      onClick={() => openSolutionFlashcard(item.id)}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#6C47FF] hover:bg-[#5B35F5] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                    >
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>See Solution Flashcard</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141418] p-4 space-y-3">
+                  {quest.story && (
+                    <div className="space-y-1">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                        Quest Story
+                      </p>
+                      <p className="text-sm text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                        {quest.story}
+                      </p>
+                    </div>
+                  )}
+
+                  {quest.mission && (
+                    <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#6C47FF]">
+                        Your Mission
+                      </p>
+                      <p className="text-sm font-medium text-zinc-900 dark:text-white leading-relaxed">
+                        {quest.mission}
+                      </p>
+                    </div>
+                  )}
+
+                  {quest.rules && (
+                    <div className="space-y-1 pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-zinc-400">
+                        Game Rules
+                      </p>
+                      <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 whitespace-pre-line leading-relaxed">
+                        {quest.rules}
+                      </p>
+                    </div>
+                  )}
+
+                  {quest.hint && (
+                    <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedHints((prev) => ({
+                            ...prev,
+                            [item.id]: !prev[item.id],
+                          }))
+                        }
+                        className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                      >
+                        <Lightbulb className="w-3.5 h-3.5" />
+                        <span>{hintOpen ? "Hide Beginner Hint" : "Need a Beginner Hint?"}</span>
+                      </button>
+                      {hintOpen && (
+                        <div className="mt-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
+                          {renderInlineCodeText(quest.hint)}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                {/* Left Side Input / Right Side Output */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#121216] overflow-hidden">
+                    <div className="px-3.5 py-2 border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-100/70 dark:bg-[#18181E] flex items-center justify-between">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400">
+                        Input (Given Values)
+                      </span>
+                      <span className="text-[10px] font-mono text-zinc-400">LEFT</span>
+                    </div>
+                    <pre className="p-3.5 font-mono text-xs sm:text-[13px] text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
+                      {quest.input || "—"}
+                    </pre>
+                  </div>
+
+                  <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 text-zinc-100 overflow-hidden">
+                    <div className="px-3.5 py-2 border-b border-zinc-800 bg-zinc-900/90 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                        <Terminal className="w-3.5 h-3.5" />
+                        <span>Output (Expected Result)</span>
+                      </span>
+                      <span className="text-[10px] font-mono text-zinc-500">RIGHT</span>
+                    </div>
+                    <pre className="p-3.5 font-mono text-xs sm:text-[13px] text-emerald-300 whitespace-pre-wrap leading-relaxed">
+                      {quest.output || "—"}
+                    </pre>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {hasSolutionCard && (
+                      <button
+                        type="button"
+                        onClick={() => openSolutionFlashcard(item.id)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-[#6C47FF] to-[#FF6000] text-white text-xs font-semibold hover:opacity-95 transition-opacity cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>Flip Open Solution Card</span>
+                      </button>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => syncProgress(item.id, { isCompleted: !isCompleted })}
+                      className={cn(
+                        "inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer",
+                        isCompleted
+                          ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-500"
+                          : "border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-zinc-700 dark:text-zinc-200 hover:border-emerald-500/50"
+                      )}
+                    >
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{isCompleted ? "Quest Completed" : "Mark Completed"}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800/70">
+                  <label className="block text-[11px] font-semibold uppercase tracking-wider text-zinc-500 mb-1.5">
+                    My Revision Note
+                  </label>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <textarea
+                      rows={1}
+                      value={noteValue}
+                      onChange={(e) =>
+                        setNoteDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                      }
+                      placeholder="Write what you learned from this quest..."
+                      className="flex-1 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 px-3 py-2 text-xs focus:outline-none focus:border-[#6C47FF]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleSaveNote(item.id)}
+                      disabled={savingNoteId === item.id}
+                      className="px-4 py-2 rounded-xl bg-black dark:bg-white text-white dark:text-black text-xs font-semibold hover:opacity-90 transition-opacity self-start cursor-pointer"
+                    >
+                      {savingNoteId === item.id ? "Saving..." : "Save Note"}
+                    </button>
+                  </div>
+                </div>
+              </>
+            ) : (
+              renderSolutionDrawer(item)
+            )}
+          </div>
+        )}
       </div>
     );
   };
@@ -1065,10 +1375,10 @@ export function SheetWorkspace({
                 {isOpen && (
                   <div>
                     {isYoutubeSeries && (directItems.length > 0 || childSections.length > 0) && (
-                      <div className="hidden sm:grid grid-cols-[40px_1fr_72px_72px_96px_80px_40px] items-center gap-3 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-t border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#111115]">
+                      <div className="hidden sm:grid grid-cols-[40px_1fr_112px_56px_76px_76px_64px] items-center gap-3 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-t border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#111115]">
                         <span className="text-center">DONE</span>
                         <span>TITLE</span>
-                        <span className="text-center">PRACTICE</span>
+                        <span className="text-center">SOLUTION</span>
                         <span className="text-center">VIDEO</span>
                         <span className="text-center">NOTES</span>
                         <span className="text-center">LEVEL</span>
@@ -1142,10 +1452,10 @@ export function SheetWorkspace({
           {unsectionedItems.length > 0 && (
             <div className="rounded-xl border border-zinc-200 dark:border-zinc-800/90 bg-white dark:bg-[#111113] overflow-hidden">
               {isYoutubeSeries && (
-                <div className="hidden sm:grid grid-cols-[40px_1fr_72px_72px_96px_80px_40px] items-center gap-3 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#111115]">
+                <div className="hidden sm:grid grid-cols-[40px_1fr_112px_56px_76px_76px_64px] items-center gap-3 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 border-b border-zinc-200 dark:border-zinc-800/80 bg-zinc-50/70 dark:bg-[#111115]">
                   <span className="text-center">DONE</span>
                   <span>TITLE</span>
-                  <span className="text-center">PRACTICE</span>
+                  <span className="text-center">SOLUTION</span>
                   <span className="text-center">VIDEO</span>
                   <span className="text-center">NOTES</span>
                   <span className="text-center">LEVEL</span>
@@ -1161,6 +1471,264 @@ export function SheetWorkspace({
           )}
         </div>
       )}
+
+      {/* Interactive Solution Flashcard Popup */}
+      {(() => {
+        if (!flashcardItemId) return null;
+        const cardIndex = filteredItems.findIndex((i) => i.id === flashcardItemId);
+        const cardItem =
+          cardIndex >= 0
+            ? filteredItems[cardIndex]
+            : items.find((i) => i.id === flashcardItemId) ?? null;
+        if (!cardItem) return null;
+
+        const cardQuest = parseGameQuest(cardItem.problem_statement);
+        const cardCompleted = Boolean(progress[cardItem.id]?.is_completed);
+        const prevItem = cardIndex > 0 ? filteredItems[cardIndex - 1] : null;
+        const nextItem =
+          cardIndex >= 0 && cardIndex < filteredItems.length - 1
+            ? filteredItems[cardIndex + 1]
+            : null;
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setFlashcardItemId(null)}
+            className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl max-h-[90vh] flex flex-col rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111116] shadow-2xl overflow-hidden"
+            >
+              {/* Flashcard Top Header */}
+              <div className="px-5 py-4 border-b border-zinc-200 dark:border-zinc-800/90 bg-zinc-50 dark:bg-[#16161D] flex items-start justify-between gap-3">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#6C47FF]/15 text-[#6C47FF] text-[11px] font-bold">
+                      <Layers className="w-3 h-3" />
+                      <span>
+                        {flashcardSide === "solution" ? "SOLUTION FLASHCARD" : "QUEST CARD"}
+                      </span>
+                    </span>
+                    {cardItem.episode_label && (
+                      <span className="text-xs font-mono text-zinc-500">
+                        {cardItem.episode_label}
+                        {cardIndex >= 0 ? ` · ${cardIndex + 1}/${filteredItems.length}` : ""}
+                      </span>
+                    )}
+                    <span
+                      className={cn(
+                        "px-2 py-0.5 rounded-full border text-[10px] font-semibold",
+                        DIFF_PILL[cardItem.difficulty]
+                      )}
+                    >
+                      {cardItem.difficulty}
+                    </span>
+                  </div>
+                  <h3 className="text-base sm:text-lg font-bold tracking-tight truncate">
+                    {cardItem.title}
+                  </h3>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setFlashcardSide((s) => (s === "solution" ? "question" : "solution"))
+                    }
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-xs font-semibold hover:border-[#6C47FF] transition-colors cursor-pointer"
+                  >
+                    <RotateCw className="w-3.5 h-3.5 text-[#6C47FF]" />
+                    <span>
+                      {flashcardSide === "solution" ? "Flip to Quest" : "Flip to Solution"}
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFlashcardItemId(null)}
+                    aria-label="Close flashcard"
+                    className="p-1.5 rounded-full border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Flashcard Body */}
+              <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {flashcardSide === "solution" ? (
+                  <>
+                    {cardItem.answer_markdown && (
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50/80 dark:bg-[#17171F] p-4 space-y-2">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#FF6000]">
+                          How the Logic Works
+                        </p>
+                        <div className="text-xs sm:text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-line leading-relaxed space-y-1">
+                          {cardItem.answer_markdown.split("\n").map((line, i) => (
+                            <p key={i}>{renderInlineCodeText(line)}</p>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {cardItem.code_snippet && (
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 text-zinc-100 overflow-hidden">
+                        <div className="flex items-center justify-between px-4 py-2 border-b border-zinc-800 text-xs text-zinc-400">
+                          <span className="font-mono">
+                            Main.java ({cardItem.code_language || "java"})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleCopyCode(`fc-${cardItem.id}`, cardItem.code_snippet)
+                            }
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-zinc-800 text-zinc-300 transition-colors cursor-pointer"
+                          >
+                            {copiedId === `fc-${cardItem.id}` ? (
+                              <>
+                                <Check className="w-3.5 h-3.5 text-emerald-400" />
+                                <span className="text-emerald-400">Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3.5 h-3.5" />
+                                <span>Copy Java Code</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                        <pre className="p-4 overflow-x-auto font-mono text-xs sm:text-[13px] leading-relaxed">
+                          <code>{cardItem.code_snippet}</code>
+                        </pre>
+                      </div>
+                    )}
+
+                    {cardQuest.isGameQuest && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#15151B] p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">
+                            Input
+                          </p>
+                          <pre className="font-mono text-xs text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">
+                            {cardQuest.input}
+                          </pre>
+                        </div>
+                        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 p-3">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+                            Output
+                          </p>
+                          <pre className="font-mono text-xs text-emerald-300 whitespace-pre-wrap">
+                            {cardQuest.output}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="space-y-4">
+                    {cardQuest.isGameQuest ? (
+                      <>
+                        {cardQuest.zone && (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#FF6000]/12 border border-[#FF6000]/30 text-[#FF6000] text-[11px] font-semibold">
+                            <Gamepad2 className="w-3.5 h-3.5" />
+                            <span>{cardQuest.zone}</span>
+                          </span>
+                        )}
+                        <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#17171F] p-4 space-y-2.5">
+                          <p className="text-sm text-zinc-700 dark:text-zinc-200 leading-relaxed">
+                            {cardQuest.story}
+                          </p>
+                          <p className="text-sm font-semibold text-zinc-900 dark:text-white leading-relaxed">
+                            Mission: {cardQuest.mission}
+                          </p>
+                          {cardQuest.hint && (
+                            <p className="text-xs text-amber-600 dark:text-amber-300 pt-1">
+                              Hint: {renderInlineCodeText(cardQuest.hint)}
+                            </p>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#15151B] p-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-sky-600 dark:text-sky-400 mb-1">
+                              Input
+                            </p>
+                            <pre className="font-mono text-xs text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">
+                              {cardQuest.input}
+                            </pre>
+                          </div>
+                          <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 p-3">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 mb-1">
+                              Expected Output
+                            </p>
+                            <pre className="font-mono text-xs text-emerald-300 whitespace-pre-wrap">
+                              {cardQuest.output}
+                            </pre>
+                          </div>
+                        </div>
+                      </>
+                    ) : (
+                      <div className="text-sm text-zinc-700 dark:text-zinc-300 whitespace-pre-wrap">
+                        {cardItem.problem_statement || "Practice this lesson in your compiler."}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Flashcard Footer Controls */}
+              <div className="px-5 py-3.5 border-t border-zinc-200 dark:border-zinc-800/90 bg-zinc-50 dark:bg-[#16161D] flex flex-wrap items-center justify-between gap-2">
+                <button
+                  type="button"
+                  disabled={!prevItem}
+                  onClick={() => {
+                    if (prevItem) {
+                      setFlashcardItemId(prevItem.id);
+                      setFlashcardSide("solution");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    syncProgress(cardItem.id, { isCompleted: !cardCompleted })
+                  }
+                  className={cn(
+                    "inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
+                    cardCompleted
+                      ? "bg-emerald-500 text-white"
+                      : "bg-black dark:bg-white text-white dark:text-black hover:opacity-90"
+                  )}
+                >
+                  <Check className="w-3.5 h-3.5" />
+                  <span>{cardCompleted ? "Solved!" : "Mark as Solved"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!nextItem}
+                  onClick={() => {
+                    if (nextItem) {
+                      setFlashcardItemId(nextItem.id);
+                      setFlashcardSide("solution");
+                    }
+                  }}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-xs font-semibold disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Whiteboard Diagram Lightbox */}
       {lightboxUrl && (
