@@ -758,7 +758,7 @@ export function SheetWorkspace({
 
                   <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
-                      Output
+                      Expected Output
                     </p>
                     <pre className="font-mono text-xs sm:text-[13px] text-emerald-300 whitespace-pre-wrap leading-relaxed">
                       {qa.output || "—"}
@@ -1412,6 +1412,17 @@ export function SheetWorkspace({
                         {renderInlineCodeText(cardItem.answer_markdown)}
                       </div>
                     )}
+
+                    {cardQA.hasIO && cardQA.output && (
+                      <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 px-3.5 py-2.5">
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
+                          Expected Output
+                        </p>
+                        <pre className="font-mono text-xs text-emerald-300 whitespace-pre-wrap">
+                          {cardQA.output}
+                        </pre>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <div className="space-y-4">
@@ -1431,7 +1442,7 @@ export function SheetWorkspace({
                           </div>
                           <div className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-950 p-3">
                             <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-1">
-                              Output
+                              Expected Output
                             </p>
                             <pre className="font-mono text-xs text-emerald-300 whitespace-pre-wrap">
                               {cardQA.output}
